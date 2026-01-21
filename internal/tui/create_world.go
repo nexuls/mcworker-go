@@ -262,17 +262,9 @@ func (m CreateWorldModel) Update(msg tea.Msg) (CreateWorldModel, tea.Cmd) {
 				cmds = append(cmds, m.updateFocusedInput(msg))
 			}
 		case "up":
-			if !isTextInputFocused {
 				m.prevField()
-			} else {
-				cmds = append(cmds, m.updateFocusedInput(msg))
-			}
 		case "down":
-			if !isTextInputFocused {
 				m.nextField()
-			} else {
-				cmds = append(cmds, m.updateFocusedInput(msg))
-			}
 		case " ":
 			// Toggle for boolean fields, otherwise pass to text input
 			if m.currentFocus == focusOnlineMode {
