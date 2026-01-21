@@ -33,6 +33,7 @@ type DownloadInfo struct {
 // This is a simplified version - the full implementation would be in domain/world.
 type World struct {
 	Name             string
+	Motd             string
 	Path             string
 	MinecraftVersion string
 	ServerType       string
@@ -42,6 +43,15 @@ type World struct {
 	MinRAM           string
 	MaxRAM           string
 	Port             int
+	OnlineMode       bool   // Whether to authenticate players with Mojang servers
+	Difficulty       string // peaceful, easy, normal, hard
+	Gamemode         string // survival, creative, adventure, spectator
+	MaxPlayers       int
+	ViewDistance     int
+	KeepInventory    bool // Whether players keep inventory on death
+	AllowFlight      bool // Whether players can fly (creative/spectator)
+	PVP              bool // Whether player vs player is enabled
+	SpawnProtection  int  // Radius of spawn protection (0 = disabled)
 }
 
 // Server defines the interface that all Minecraft server types must implement.

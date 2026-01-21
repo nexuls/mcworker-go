@@ -40,6 +40,10 @@ const (
 	focusServerType
 	focusMCVersion
 	focusOnlineMode
+	focusDifficulty
+	focusGamemode
+	focusPVP
+	focusAllowFlight
 )
 
 // Messages for async operations
@@ -64,6 +68,14 @@ type CreateWorldModel struct {
 	versionIndex    int
 	onlineMode      bool
 	showSnapshots   bool
+
+	// Game settings
+	difficulties       []string
+	difficultyIndex    int
+	gamemodes          []string
+	gamemodeIndex      int
+	pvpEnabled         bool
+	allowFlightEnabled bool
 
 	// UI State
 	currentStep  formStep
@@ -144,21 +156,27 @@ func NewCreateWorldModel() CreateWorldModel {
 	sp.Style = lipgloss.NewStyle().Foreground(primaryColor).Background(cardBgColor)
 
 	return CreateWorldModel{
-		nameInput:        nameInput,
-		descriptionInput: descInput,
-		portInput:        portInput,
-		dnsInput:         dnsInput,
-		serverTypes:      server.ListInfo(),
-		serverTypeIndex:  0,
-		versionIndex:     0,
-		onlineMode:       true,
-		showSnapshots:    false,
-		currentStep:      stepBasicInfo,
-		currentFocus:     focusName,
-		width:            80,
-		height:           24,
-		spinner:          sp,
-		versionCache:     make(map[string][]server.VersionInfo),
+		nameInput:          nameInput,
+		descriptionInput:   descInput,
+		portInput:          portInput,
+		dnsInput:           dnsInput,
+		serverTypes:        server.ListInfo(),
+		serverTypeIndex:    0,
+		versionIndex:       0,
+		onlineMode:         true,
+		showSnapshots:      false,
+		difficulties:       []string{"peaceful", "easy", "normal", "hard"},
+		difficultyIndex:    2, // Default to "normal"
+		gamemodes:          []string{"survival", "creative", "adventure", "spectator"},
+		gamemodeIndex:      0, // Default to "survival"
+		pvpEnabled:         true,
+		allowFlightEnabled: false,
+		currentStep:        stepBasicInfo,
+		currentFocus:       focusName,
+		width:              80,
+		height:             24,
+		spinner:            sp,
+		versionCache:       make(map[string][]server.VersionInfo),
 	}
 }
 
@@ -266,15 +284,22 @@ func (m CreateWorldModel) Update(msg tea.Msg) (CreateWorldModel, tea.Cmd) {
 				cmds = append(cmds, m.updateFocusedInput(msg))
 			}
 		case "up":
-				m.prevField()
+			m.prevField()
 		case "down":
-				m.nextField()
+			m.nextField()
 		case " ":
 			// Toggle for boolean fields, otherwise pass to text input
-			if m.currentFocus == focusOnlineMode {
+			switch m.currentFocus {
+			case focusOnlineMode:
 				m.onlineMode = !m.onlineMode
-			} else if isTextInputFocused {
-				cmds = append(cmds, m.updateFocusedInput(msg))
+			case focusPVP:
+				m.pvpEnabled = !m.pvpEnabled
+			case focusAllowFlight:
+				m.allowFlightEnabled = !m.allowFlightEnabled
+			default:
+				if isTextInputFocused {
+					cmds = append(cmds, m.updateFocusedInput(msg))
+				}
 			}
 		default:
 			// Update focused text input
@@ -324,9 +349,28 @@ func (m *CreateWorldModel) handleLeftRight(delta int) tea.Cmd {
 				m.versionIndex = 0
 			}
 		}
+	case focusDifficulty:
+		m.difficultyIndex += delta
+		if m.difficultyIndex < 0 {
+			m.difficultyIndex = len(m.difficulties) - 1
+		} else if m.difficultyIndex >= len(m.difficulties) {
+			m.difficultyIndex = 0
+		}
+	case focusGamemode:
+		m.gamemodeIndex += delta
+		if m.gamemodeIndex < 0 {
+			m.gamemodeIndex = len(m.gamemodes) - 1
+		} else if m.gamemodeIndex >= len(m.gamemodes) {
+			m.gamemodeIndex = 0
+		}
 	case focusOnlineMode:
 		m.onlineMode = !m.onlineMode
+	case focusPVP:
+		m.pvpEnabled = !m.pvpEnabled
+	case focusAllowFlight:
+		m.allowFlightEnabled = !m.allowFlightEnabled
 	}
+	return nil
 }
 
 func (m *CreateWorldModel) nextField() {
@@ -357,6 +401,19 @@ func (m *CreateWorldModel) nextField() {
 			m.currentFocus = focusMCVersion
 		case focusMCVersion:
 			m.currentFocus = focusServerType
+		}
+	case stepGameSettings:
+		switch m.currentFocus {
+		case focusDifficulty:
+			m.currentFocus = focusGamemode
+		case focusGamemode:
+			m.currentFocus = focusPVP
+		case focusPVP:
+			m.currentFocus = focusAllowFlight
+		case focusAllowFlight:
+			m.currentFocus = focusOnlineMode
+		case focusOnlineMode:
+			m.currentFocus = focusDifficulty
 		}
 	}
 }
@@ -389,6 +446,19 @@ func (m *CreateWorldModel) prevField() {
 			m.currentFocus = focusServerType
 		case focusServerType:
 			m.currentFocus = focusMCVersion
+		}
+	case stepGameSettings:
+		switch m.currentFocus {
+		case focusDifficulty:
+			m.currentFocus = focusOnlineMode
+		case focusGamemode:
+			m.currentFocus = focusDifficulty
+		case focusPVP:
+			m.currentFocus = focusGamemode
+		case focusAllowFlight:
+			m.currentFocus = focusPVP
+		case focusOnlineMode:
+			m.currentFocus = focusAllowFlight
 		}
 	}
 }
@@ -426,7 +496,7 @@ func (m *CreateWorldModel) setInitialFocusForStep() {
 	case stepServer:
 		m.currentFocus = focusServerType
 	case stepGameSettings:
-		m.currentFocus = focusOnlineMode
+		m.currentFocus = focusDifficulty
 	case stepReview:
 		m.currentFocus = -1
 	}
@@ -715,11 +785,60 @@ func (m CreateWorldModel) renderGameSettingsStep(width int) string {
 	var sb strings.Builder
 	fieldWidth := width - 8 // Account for formBox padding
 
+	// Difficulty selector
+	difficultyDisplay := m.renderOptionSelector(m.difficulties, m.difficultyIndex)
+	sb.WriteString(m.renderField("Difficulty", difficultyDisplay, m.currentFocus == focusDifficulty, "Use ←/→ to change", fieldWidth))
+	sb.WriteString("\n\n")
+
+	// Gamemode selector
+	gamemodeDisplay := m.renderOptionSelector(m.gamemodes, m.gamemodeIndex)
+	sb.WriteString(m.renderField("Gamemode", gamemodeDisplay, m.currentFocus == focusGamemode, "Use ←/→ to change", fieldWidth))
+	sb.WriteString("\n\n")
+
+	// PVP toggle
+	pvpDisplay := m.renderToggle(m.pvpEnabled, "Enabled", "Disabled")
+	sb.WriteString(m.renderField("PVP", pvpDisplay, m.currentFocus == focusPVP, "Use Space or ←/→ to toggle", fieldWidth))
+	sb.WriteString("\n\n")
+
+	// Allow Flight toggle
+	allowFlightDisplay := m.renderToggle(m.allowFlightEnabled, "Enabled", "Disabled")
+	sb.WriteString(m.renderField("Allow Flight", allowFlightDisplay, m.currentFocus == focusAllowFlight, "Use Space or ←/→ to toggle", fieldWidth))
+	sb.WriteString("\n\n")
+
 	// Online mode toggle
 	onlineModeDisplay := m.renderToggle(m.onlineMode, "Online (Authenticate)", "Offline (Cracked)")
 	sb.WriteString(m.renderField("Online Mode", onlineModeDisplay, m.currentFocus == focusOnlineMode, "Use Space or ←/→ to toggle", fieldWidth))
 
 	return formBoxStyle.Width(width).Render(sb.String())
+}
+
+// renderOptionSelector renders a selector for string options (like difficulty, gamemode)
+func (m CreateWorldModel) renderOptionSelector(options []string, currentIndex int) string {
+	if len(options) == 0 {
+		return lipgloss.NewStyle().Foreground(dimTextColor).Background(cardBgColor).Render("No options")
+	}
+
+	var parts []string
+	if currentIndex > 0 {
+		parts = append(parts, lipgloss.NewStyle().Foreground(accentColor).Background(cardBgColor).Render("◀ "))
+	} else {
+		parts = append(parts, lipgloss.NewStyle().Foreground(dimTextColor).Background(cardBgColor).Render("  "))
+	}
+
+	displayStyle := lipgloss.NewStyle().
+		Foreground(textColor).
+		Background(cardBgColor).
+		Padding(0, 2).
+		Bold(true)
+	parts = append(parts, displayStyle.Render(strings.Title(options[currentIndex])))
+
+	if currentIndex < len(options)-1 {
+		parts = append(parts, lipgloss.NewStyle().Foreground(accentColor).Background(cardBgColor).Render(" ▶"))
+	} else {
+		parts = append(parts, lipgloss.NewStyle().Foreground(dimTextColor).Background(cardBgColor).Render("  "))
+	}
+
+	return lipgloss.JoinHorizontal(lipgloss.Center, parts...)
 }
 
 func (m CreateWorldModel) renderToggle(value bool, onLabel, offLabel string) string {
@@ -762,6 +881,13 @@ func (m CreateWorldModel) renderReviewStep(width int) string {
 		return reviewStyle.Render(labelStyle.Render(label+":") + spaceStyle.Render(" ") + valueStyle.Render(value))
 	}
 
+	boolToYesNo := func(b bool) string {
+		if b {
+			return "Yes"
+		}
+		return "No"
+	}
+
 	sb.WriteString(row("Name", m.nameInput.Value()))
 	sb.WriteString("\n")
 	sb.WriteString(row("Description", m.descriptionInput.Value()))
@@ -783,11 +909,21 @@ func (m CreateWorldModel) renderReviewStep(width int) string {
 		sb.WriteString(row("MC Version", filteredVersions[m.versionIndex].ID))
 	}
 	sb.WriteString("\n")
-	onlineStr := "Yes"
-	if !m.onlineMode {
-		onlineStr = "No"
+
+	// Game settings
+	if len(m.difficulties) > 0 {
+		sb.WriteString(row("Difficulty", strings.Title(m.difficulties[m.difficultyIndex])))
+		sb.WriteString("\n")
 	}
-	sb.WriteString(row("Online Mode", onlineStr))
+	if len(m.gamemodes) > 0 {
+		sb.WriteString(row("Gamemode", strings.Title(m.gamemodes[m.gamemodeIndex])))
+		sb.WriteString("\n")
+	}
+	sb.WriteString(row("PVP", boolToYesNo(m.pvpEnabled)))
+	sb.WriteString("\n")
+	sb.WriteString(row("Allow Flight", boolToYesNo(m.allowFlightEnabled)))
+	sb.WriteString("\n")
+	sb.WriteString(row("Online Mode", boolToYesNo(m.onlineMode)))
 
 	return formBoxStyle.Width(width).Render(sb.String())
 }
