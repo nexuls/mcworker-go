@@ -251,13 +251,17 @@ func (m CreateWorldModel) Update(msg tea.Msg) (CreateWorldModel, tea.Cmd) {
 			cmds = append(cmds, m.onStepChange())
 		case "left":
 			if !isTextInputFocused {
-				m.handleLeftRight(-1)
+				if cmd := m.handleLeftRight(-1); cmd != nil {
+					cmds = append(cmds, cmd)
+				}
 			} else {
 				cmds = append(cmds, m.updateFocusedInput(msg))
 			}
 		case "right":
 			if !isTextInputFocused {
-				m.handleLeftRight(1)
+				if cmd := m.handleLeftRight(1); cmd != nil {
+					cmds = append(cmds, cmd)
+				}
 			} else {
 				cmds = append(cmds, m.updateFocusedInput(msg))
 			}
@@ -296,7 +300,7 @@ func (m *CreateWorldModel) updateFocusedInput(msg tea.Msg) tea.Cmd {
 	return cmd
 }
 
-func (m *CreateWorldModel) handleLeftRight(delta int) {
+func (m *CreateWorldModel) handleLeftRight(delta int) tea.Cmd {
 	switch m.currentFocus {
 	case focusServerType:
 		m.serverTypeIndex += delta
@@ -308,6 +312,8 @@ func (m *CreateWorldModel) handleLeftRight(delta int) {
 		// Load versions for new server type
 		m.loading = true
 		m.versions = nil
+		m.versionIndex = 0
+		return m.loadVersions()
 	case focusMCVersion:
 		filteredVersions := m.getFilteredVersions()
 		if len(filteredVersions) > 0 {
