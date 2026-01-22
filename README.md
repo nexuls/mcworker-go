@@ -3,6 +3,9 @@
 [![Go Version](https://img.shields.io/badge/Go-1.25+-00ADD8?style=flat&logo=go)](https://go.dev/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
+> [!WARNING]
+> 🚧 **Under Construction** — This project is currently in active development. Features and APIs may change without notice.
+
 A terminal-based Minecraft server management tool built with Go and [Bubble Tea](https://github.com/charmbracelet/bubbletea).
 
 <p align="center">
