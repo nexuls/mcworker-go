@@ -326,10 +326,24 @@ func (m CreationProgressModel) Update(msg tea.Msg) (CreationProgressModel, tea.C
 }
 
 func (m *CreationProgressModel) addLog(msg string) {
-	timestamp := time.Now().Format("15:04:05")
-	m.logs = append(m.logs, fmt.Sprintf("[%s] %s", timestamp, msg))
-	if len(m.logs) > m.maxLogs {
-		m.logs = m.logs[1:]
+	var currentTime time.Time
+	location, err := time.LoadLocation("Asia/Kolkata")
+	if err == nil {
+		currentTime = time.Now().Local().In(location)
+	} else {
+		currentTime = time.Now()
+	}
+
+	timestamp := currentTime.Format("15:04:05")
+
+	// Split message by newlines to handle multi-line logs properly
+	// This prevents the log box from overflowing when messages contain '\n'
+	lines := strings.Split(msg, "\n")
+	for _, line := range lines {
+		m.logs = append(m.logs, fmt.Sprintf("[%s] %s", timestamp, line))
+		if len(m.logs) > m.maxLogs {
+			m.logs = m.logs[1:]
+		}
 	}
 	// If auto-scrolling is enabled, keep at bottom
 	if m.logsOffset == -1 {
