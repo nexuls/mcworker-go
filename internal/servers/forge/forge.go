@@ -2,6 +2,7 @@
 package forge
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -283,10 +284,60 @@ func (s *ForgeServer) runInstaller(ctx context.Context, w *server.World, install
 
 	cmd := exec.CommandContext(ctx, "java", args...)
 	cmd.Dir = w.Path
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
 
-	if err := cmd.Run(); err != nil {
+	// Create pipes to capture stdout and stderr
+	stdoutPipe, err := cmd.StdoutPipe()
+	if err != nil {
+		return fmt.Errorf("creating stdout pipe: %w", err)
+	}
+	stderrPipe, err := cmd.StderrPipe()
+	if err != nil {
+		return fmt.Errorf("creating stderr pipe: %w", err)
+	}
+
+	// Start the command
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("starting installer: %w", err)
+	}
+
+	// Also write to log file for debugging
+	logFile, _ := os.Create(filepath.Join(w.Path, "forge_install.log"))
+	defer func() {
+		if logFile != nil {
+			logFile.Close()
+		}
+	}()
+
+	// Stream stdout to LogCallback
+	go func() {
+		scanner := bufio.NewScanner(stdoutPipe)
+		for scanner.Scan() {
+			line := scanner.Text()
+			if w.LogCallback != nil {
+				w.LogCallback(line)
+			}
+			if logFile != nil {
+				logFile.WriteString(line + "\n")
+			}
+		}
+	}()
+
+	// Stream stderr to LogCallback
+	go func() {
+		scanner := bufio.NewScanner(stderrPipe)
+		for scanner.Scan() {
+			line := scanner.Text()
+			if w.LogCallback != nil {
+				w.LogCallback(line)
+			}
+			if logFile != nil {
+				logFile.WriteString(line + "\n")
+			}
+		}
+	}()
+
+	// Wait for command to complete
+	if err := cmd.Wait(); err != nil {
 		return fmt.Errorf("installer failed: %w", err)
 	}
 
