@@ -14,8 +14,8 @@ A terminal-based Minecraft server management tool built with Go and [Bubble Tea]
 - 🌍 **World Management** — Create, configure, and manage multiple Minecraft server worlds with an intuitive form-based interface
 - ⚙️ **Server Support** — Vanilla, Fabric, and Forge servers with automatic JAR downloading
 - ☕ **Java Management** — Automatic Java version detection and installation (Eclipse Temurin) per world
-- � **Script Generation** — Auto-generates start scripts for Windows (.bat) and Unix (.sh) with proper JVM flags
-- � **Server Configuration** — Full control over RAM allocation, port, gamemode, difficulty, PVP, and more
+- ⌨️ **Script Generation** — Auto-generates start scripts for Windows (.bat) and Unix (.sh) with proper JVM flags
+- 🤖 **Server Configuration** — Full control over RAM allocation, port, gamemode, difficulty, PVP, and more
 - 🖥️ **Session Management** — Run servers in tmux sessions or foreground mode
 - 📊 **Progress Tracking** — Real-time creation progress with stage indicators and scrollable logs
 - 🎨 **Beautiful TUI** — Full-screen terminal interface powered by Bubble Tea with modern styling
