@@ -219,6 +219,10 @@ func (t *CreateTask) toServerWorld() *server.World {
 		MaxPlayers:       t.World.MaxPlayers,
 		AllowFlight:      t.World.AllowFlight,
 		PVP:              t.World.PVP,
+		// Forward logs from server operations to TUI
+		LogCallback: func(msg string) {
+			t.log("[Server] %s", msg)
+		},
 	}
 }
 

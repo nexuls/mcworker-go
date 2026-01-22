@@ -52,6 +52,10 @@ type World struct {
 	AllowFlight      bool // Whether players can fly (creative/spectator)
 	PVP              bool // Whether player vs player is enabled
 	SpawnProtection  int  // Radius of spawn protection (0 = disabled)
+
+	// LogCallback is called with log messages during long-running operations.
+	// This allows the caller (e.g., TUI) to display progress logs.
+	LogCallback func(string)
 }
 
 // Server defines the interface that all Minecraft server types must implement.
