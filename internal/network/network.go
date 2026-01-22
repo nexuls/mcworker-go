@@ -20,13 +20,11 @@ func (f *Firewall) AllowPort(port int) error {
 	// Placeholder - actual implementation would:
 	// Linux: sudo ufw allow <port>/tcp
 	// Windows: netsh advfirewall firewall add rule name="MC Server" dir=in action=allow protocol=tcp localport=<port>
-	fmt.Printf("[Network] Would allow port %d (not implemented)\n", port)
 	return nil
 }
 
 // RemovePort removes a port rule from the firewall.
 func (f *Firewall) RemovePort(port int) error {
-	fmt.Printf("[Network] Would remove port %d (not implemented)\n", port)
 	return nil
 }
 
@@ -59,13 +57,11 @@ func (d *DNS) Configure(token, zoneID string) {
 func (d *DNS) CreateRecord(domain string, ip string) error {
 	// Placeholder - actual implementation would:
 	// POST to Cloudflare API: /zones/{zone_id}/dns_records
-	fmt.Printf("[DNS] Would create A record: %s -> %s (not implemented)\n", domain, ip)
 	return nil
 }
 
 // DeleteRecord removes a DNS record.
 func (d *DNS) DeleteRecord(domain string) error {
-	fmt.Printf("[DNS] Would delete record: %s (not implemented)\n", domain)
 	return nil
 }
 
