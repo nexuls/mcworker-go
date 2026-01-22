@@ -37,6 +37,8 @@ const (
 	focusDescription
 	focusPort
 	focusDNS
+	focusMinRAM
+	focusMaxRAM
 	focusServerType
 	focusMCVersion
 	focusOnlineMode
@@ -60,6 +62,8 @@ type CreateWorldModel struct {
 	descriptionInput textinput.Model
 	portInput        textinput.Model
 	dnsInput         textinput.Model
+	minRAMInput      textinput.Model
+	maxRAMInput      textinput.Model
 
 	// Selection fields
 	serverTypes     []server.ServerInfo
@@ -150,6 +154,28 @@ func NewCreateWorldModel() CreateWorldModel {
 	dnsInput.Cursor.Style = cursorStyle
 	dnsInput.PromptStyle = promptStyle
 
+	// Min RAM input
+	minRAMInput := textinput.New()
+	minRAMInput.Placeholder = "2G"
+	minRAMInput.SetValue("2G")
+	minRAMInput.CharLimit = 5
+	minRAMInput.Width = 8
+	minRAMInput.TextStyle = inputStyle
+	minRAMInput.PlaceholderStyle = placeholderStyle
+	minRAMInput.Cursor.Style = cursorStyle
+	minRAMInput.PromptStyle = promptStyle
+
+	// Max RAM input
+	maxRAMInput := textinput.New()
+	maxRAMInput.Placeholder = "4G"
+	maxRAMInput.SetValue("4G")
+	maxRAMInput.CharLimit = 5
+	maxRAMInput.Width = 8
+	maxRAMInput.TextStyle = inputStyle
+	maxRAMInput.PlaceholderStyle = placeholderStyle
+	maxRAMInput.Cursor.Style = cursorStyle
+	maxRAMInput.PromptStyle = promptStyle
+
 	// Spinner for loading
 	sp := spinner.New()
 	sp.Spinner = spinner.Dot
@@ -160,6 +186,8 @@ func NewCreateWorldModel() CreateWorldModel {
 		descriptionInput:   descInput,
 		portInput:          portInput,
 		dnsInput:           dnsInput,
+		minRAMInput:        minRAMInput,
+		maxRAMInput:        maxRAMInput,
 		serverTypes:        server.ListInfo(),
 		serverTypeIndex:    0,
 		versionIndex:       0,
@@ -253,7 +281,9 @@ func (m CreateWorldModel) Update(msg tea.Msg) (CreateWorldModel, tea.Cmd) {
 		isTextInputFocused := m.currentFocus == focusName ||
 			m.currentFocus == focusDescription ||
 			m.currentFocus == focusPort ||
-			m.currentFocus == focusDNS
+			m.currentFocus == focusDNS ||
+			m.currentFocus == focusMinRAM ||
+			m.currentFocus == focusMaxRAM
 
 		switch msg.String() {
 		case "tab":
@@ -321,6 +351,10 @@ func (m *CreateWorldModel) updateFocusedInput(msg tea.Msg) tea.Cmd {
 		m.portInput, cmd = m.portInput.Update(msg)
 	case focusDNS:
 		m.dnsInput, cmd = m.dnsInput.Update(msg)
+	case focusMinRAM:
+		m.minRAMInput, cmd = m.minRAMInput.Update(msg)
+	case focusMaxRAM:
+		m.maxRAMInput, cmd = m.maxRAMInput.Update(msg)
 	}
 	return cmd
 }
@@ -392,6 +426,12 @@ func (m *CreateWorldModel) nextField() {
 			m.currentFocus = focusDNS
 			m.dnsInput.Focus()
 		case focusDNS:
+			m.currentFocus = focusMinRAM
+			m.minRAMInput.Focus()
+		case focusMinRAM:
+			m.currentFocus = focusMaxRAM
+			m.maxRAMInput.Focus()
+		case focusMaxRAM:
 			m.currentFocus = focusPort
 			m.portInput.Focus()
 		}
@@ -437,6 +477,12 @@ func (m *CreateWorldModel) prevField() {
 			m.currentFocus = focusPort
 			m.portInput.Focus()
 		case focusPort:
+			m.currentFocus = focusMaxRAM
+			m.maxRAMInput.Focus()
+		case focusMaxRAM:
+			m.currentFocus = focusMinRAM
+			m.minRAMInput.Focus()
+		case focusMinRAM:
 			m.currentFocus = focusDNS
 			m.dnsInput.Focus()
 		}
@@ -468,6 +514,8 @@ func (m *CreateWorldModel) blurAllInputs() {
 	m.descriptionInput.Blur()
 	m.portInput.Blur()
 	m.dnsInput.Blur()
+	m.minRAMInput.Blur()
+	m.maxRAMInput.Blur()
 }
 
 func (m *CreateWorldModel) nextStep() {
@@ -672,6 +720,14 @@ func (m CreateWorldModel) renderNetworkStep(width int) string {
 
 	// DNS field
 	sb.WriteString(m.renderField("Custom DNS", m.dnsInput.View(), m.currentFocus == focusDNS, "Optional domain name for your server", fieldWidth))
+	sb.WriteString("\n\n")
+
+	// Min RAM field
+	sb.WriteString(m.renderField("Min RAM", m.minRAMInput.View(), m.currentFocus == focusMinRAM, "Minimum memory (e.g., 2G or 512M)", fieldWidth))
+	sb.WriteString("\n\n")
+
+	// Max RAM field
+	sb.WriteString(m.renderField("Max RAM", m.maxRAMInput.View(), m.currentFocus == focusMaxRAM, "Maximum memory (e.g., 4G or 8G)", fieldWidth))
 
 	return formBoxStyle.Width(width).Render(sb.String())
 }
@@ -900,6 +956,8 @@ func (m CreateWorldModel) renderReviewStep(width int) string {
 	}
 	sb.WriteString(row("DNS", dns))
 	sb.WriteString("\n")
+	sb.WriteString(row("Memory", m.minRAMInput.Value()+" - "+m.maxRAMInput.Value()))
+	sb.WriteString("\n")
 	if len(m.serverTypes) > 0 {
 		sb.WriteString(row("Server Type", m.serverTypes[m.serverTypeIndex].DisplayName))
 	}
@@ -991,6 +1049,10 @@ func (m CreateWorldModel) GetWorldConfig() map[string]interface{} {
 		"port":        m.portInput.Value(),
 		"dns":         m.dnsInput.Value(),
 		"onlineMode":  m.onlineMode,
+		"pvp":         m.pvpEnabled,
+		"allowFlight": m.allowFlightEnabled,
+		"minRAM":      m.minRAMInput.Value(),
+		"maxRAM":      m.maxRAMInput.Value(),
 	}
 
 	if len(m.serverTypes) > 0 {
@@ -1000,6 +1062,14 @@ func (m CreateWorldModel) GetWorldConfig() map[string]interface{} {
 	filteredVersions := m.getFilteredVersions()
 	if len(filteredVersions) > 0 && m.versionIndex < len(filteredVersions) {
 		config["mcVersion"] = filteredVersions[m.versionIndex].ID
+	}
+
+	// Game settings
+	if len(m.difficulties) > 0 && m.difficultyIndex < len(m.difficulties) {
+		config["difficulty"] = m.difficulties[m.difficultyIndex]
+	}
+	if len(m.gamemodes) > 0 && m.gamemodeIndex < len(m.gamemodes) {
+		config["gamemode"] = m.gamemodes[m.gamemodeIndex]
 	}
 
 	return config
