@@ -37,12 +37,11 @@ var stageInfo = map[app.Stage]struct {
 type progressUpdateMsg app.ProgressUpdate
 type logMessageMsg string
 type creationCompleteMsg struct {
-	world *world.World
-	err   error
+	world            *world.World
+	err              error
+	remainingUpdates []app.ProgressUpdate
+	remainingLogs    []string
 }
-
-// Simulation tick message
-type simTickMsg struct{}
 
 // CreationProgressModel displays the server creation progress
 type CreationProgressModel struct {
@@ -69,21 +68,10 @@ type CreationProgressModel struct {
 	errMsg   string
 
 	// Task management
-	task   *app.CreateTask
-	cancel context.CancelFunc
-
-	// Simulation state
-	simulating    bool
-	simStageIndex int
-	simProgress   float64
-	simStages     []simStage
-}
-
-// simStage represents a stage in the simulation
-type simStage struct {
-	stage   app.Stage
-	steps   int
-	message string
+	task     *app.CreateTask
+	cancel   context.CancelFunc
+	doneChan chan error
+	started  bool
 }
 
 // NewCreationProgressModel creates a new creation progress model
@@ -108,72 +96,133 @@ func NewCreationProgressModel(w *world.World) CreationProgressModel {
 func (m *CreationProgressModel) Init() tea.Cmd {
 	return tea.Batch(
 		m.spinner.Tick,
-		m.startCreationSimulation(),
+		m.startCreation(),
 	)
 }
 
 // startCreation begins the server creation process
-func (m CreationProgressModel) startCreation() tea.Cmd {
-	return func() tea.Msg {
-		// Create task
-		task, err := app.NewCreateTask(m.world)
-		if err != nil {
-			return creationCompleteMsg{world: m.world, err: err}
-		}
-
-		// Run in background
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
-		m.task = task
-		m.cancel = cancel
-
-		// Start goroutine to collect progress updates
-		go func() {
-			for update := range task.Progress {
-				// Send to TUI - this is a bit tricky, we use a global channel approach
-				// In practice, we'd use tea.Send or similar
-				_ = update
-			}
-		}()
-
-		// Run the task
-		err = task.Execute(ctx)
-		return creationCompleteMsg{world: m.world, err: err}
+func (m *CreationProgressModel) startCreation() tea.Cmd {
+	// Create task
+	task, err := app.NewCreateTask(m.world)
+	if err != nil {
+		m.failed = true
+		m.errMsg = err.Error()
+		m.addLog(fmt.Sprintf("ERROR: %v", err))
+		return nil
 	}
-}
 
-// startCreationSimulation simulates the creation process for UI testing
-// Use this instead of startCreation() in Init() to test the UI without actual server creation
-func (m *CreationProgressModel) startCreationSimulation() tea.Cmd {
-	// Initialize simulation state
-	m.simulating = true
-	m.simStageIndex = 0
-	m.simProgress = 0
-	m.simStages = []simStage{
-		{app.StageInit, 5, "Creating world directory..."},
-		{app.StageJava, 20, "Downloading Java 17 (Temurin)..."},
-		{app.StageDownload, 30, "Downloading server JAR..."},
-		{app.StageSetup, 10, "Running initial setup..."},
-		{app.StageEula, 3, "Accepting EULA..."},
-		{app.StageScripts, 5, "Generating startup scripts..."},
-		{app.StageConfig, 3, "Saving worker.json..."},
-		{app.StageNetwork, 5, "Configuring network..."},
-	}
+	m.task = task
+	m.doneChan = make(chan error, 1)
+	m.started = true
 
 	// Set initial stage
-	if len(m.simStages) > 0 {
-		m.currentStage = m.simStages[0].stage
-		m.statusMessage = m.simStages[0].message
-		m.addLog(m.simStages[0].message)
-	}
+	m.currentStage = app.StageInit
+	m.statusMessage = "Initializing..."
+	m.addLog("Starting server creation...")
 
-	return m.simTick()
+	// Create context with timeout
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	m.cancel = cancel
+
+	// Start the creation task in a goroutine
+	go func() {
+		m.doneChan <- m.task.Execute(ctx)
+	}()
+
+	// Start listening for updates
+	return m.listenForUpdates()
 }
 
-// simTick returns a command that ticks the simulation after a delay
-func (m CreationProgressModel) simTick() tea.Cmd {
-	return tea.Tick(100*time.Millisecond, func(t time.Time) tea.Msg {
-		return simTickMsg{}
-	})
+// listenForUpdates listens for a single update from the task channels and returns it as a message
+// Priority: Progress > Logs > Done (to ensure all buffered messages are processed)
+func (m *CreationProgressModel) listenForUpdates() tea.Cmd {
+	return func() tea.Msg {
+		if m.task == nil {
+			return nil
+		}
+
+		// First, try to read from Progress (non-blocking) - highest priority
+		select {
+		case update, ok := <-m.task.Progress:
+			if ok {
+				return progressUpdateMsg(update)
+			}
+			// Channel closed, fall through
+		default:
+			// Nothing available, fall through
+		}
+
+		// Then, try to read from Logs (non-blocking)
+		select {
+		case logMsg, ok := <-m.task.Logs:
+			if ok {
+				return logMessageMsg(logMsg)
+			}
+			// Channel closed, fall through
+		default:
+			// Nothing available, fall through
+		}
+
+		// Finally, do a blocking wait on all channels
+		// At this point, Progress and Logs have no immediately available data
+		select {
+		case update, ok := <-m.task.Progress:
+			if ok {
+				return progressUpdateMsg(update)
+			}
+			// Channel closed, continue waiting
+		case logMsg, ok := <-m.task.Logs:
+			if ok {
+				return logMessageMsg(logMsg)
+			}
+			// Channel closed, continue waiting
+		case err := <-m.doneChan:
+			// Task completed, but drain any remaining buffered messages first
+			return m.drainAndComplete(err)
+		}
+		return nil
+	}
+}
+
+// drainAndComplete drains remaining messages from Progress/Logs and returns completion
+func (m *CreationProgressModel) drainAndComplete(err error) tea.Msg {
+	var remainingUpdates []app.ProgressUpdate
+	var remainingLogs []string
+
+	// Drain remaining progress updates
+	for {
+		select {
+		case update, ok := <-m.task.Progress:
+			if !ok {
+				goto drainLogs
+			}
+			remainingUpdates = append(remainingUpdates, update)
+		default:
+			goto drainLogs
+		}
+	}
+
+drainLogs:
+	// Drain remaining log messages
+	for {
+		select {
+		case logMsg, ok := <-m.task.Logs:
+			if !ok {
+				goto done
+			}
+			remainingLogs = append(remainingLogs, logMsg)
+		default:
+			goto done
+		}
+	}
+
+done:
+	return creationCompleteMsg{
+		world:            m.world,
+		err:              err,
+		remainingUpdates: remainingUpdates,
+		remainingLogs:    remainingLogs,
+	}
 }
 
 func (m CreationProgressModel) Update(msg tea.Msg) (CreationProgressModel, tea.Cmd) {
@@ -214,59 +263,42 @@ func (m CreationProgressModel) Update(msg tea.Msg) (CreationProgressModel, tea.C
 		m.stageProgress = update.Progress
 		m.statusMessage = update.Message
 
-		if update.Stage == app.StageComplete {
-			m.complete = true
-		} else if update.Stage == app.StageFailed {
+		if update.Stage == app.StageFailed {
 			m.failed = true
 			if update.Error != nil {
 				m.errMsg = update.Error.Error()
 			}
-		} else if update.Progress >= 1.0 {
-			// Stage completed
+		} else if update.Progress >= 1.0 && update.Stage != app.StageComplete {
+			// Stage completed (but not the final completion stage)
 			m.completedStages = append(m.completedStages, update.Stage)
+		}
+		// Continue listening for more updates (including StageComplete - we need to wait for creationCompleteMsg)
+		if !m.failed {
+			cmds = append(cmds, m.listenForUpdates())
 		}
 
 	case logMessageMsg:
 		m.addLog(string(msg))
-
-	case simTickMsg:
-		if m.simulating && !m.complete && !m.failed {
-			// Advance simulation progress
-			if m.simStageIndex < len(m.simStages) {
-				stage := m.simStages[m.simStageIndex]
-				m.simProgress++
-				m.stageProgress = m.simProgress / float64(stage.steps)
-
-				if m.simProgress >= float64(stage.steps) {
-					// Stage complete
-					m.completedStages = append(m.completedStages, stage.stage)
-					m.addLog("✓ " + stage.message[:len(stage.message)-3]) // Remove "..."
-
-					// Move to next stage
-					m.simStageIndex++
-					m.simProgress = 0
-
-					if m.simStageIndex < len(m.simStages) {
-						nextStage := m.simStages[m.simStageIndex]
-						m.currentStage = nextStage.stage
-						m.statusMessage = nextStage.message
-						m.stageProgress = 0
-						m.addLog(nextStage.message)
-					} else {
-						// All stages done
-						m.simulating = false
-						m.complete = true
-						m.currentStage = app.StageComplete
-						m.addLog("Server creation complete!")
-						return m, nil
-					}
-				}
-			}
-			// Continue simulation
-			cmds = append(cmds, m.simTick())
+		// Continue listening for more updates
+		if !m.complete && !m.failed {
+			cmds = append(cmds, m.listenForUpdates())
 		}
 
 	case creationCompleteMsg:
+		// First, process any remaining updates that were drained
+		for _, update := range msg.remainingUpdates {
+			m.currentStage = update.Stage
+			m.stageProgress = update.Progress
+			m.statusMessage = update.Message
+			if update.Progress >= 1.0 && update.Stage != app.StageComplete && update.Stage != app.StageFailed {
+				m.completedStages = append(m.completedStages, update.Stage)
+			}
+		}
+		// Then, process any remaining logs
+		for _, logMsg := range msg.remainingLogs {
+			m.addLog(logMsg)
+		}
+		// Finally, set completion state
 		if msg.err != nil {
 			m.failed = true
 			m.errMsg = msg.err.Error()
@@ -541,7 +573,7 @@ func (m CreationProgressModel) renderCurrentStatusBox(width, height int) string 
 		// Show current stage progress
 		info := stageInfo[m.currentStage]
 
-		barWidth := width - 6
+		barWidth := width - 7
 		if barWidth < 20 {
 			barWidth = 20
 		}
