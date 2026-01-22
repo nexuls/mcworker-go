@@ -9,7 +9,9 @@ var (
 	primaryColor   = lipgloss.Color("#7C3AED") // Vibrant purple
 	secondaryColor = lipgloss.Color("#10B981") // Emerald green
 	accentColor    = lipgloss.Color("#F59E0B") // Amber
+	successColor   = lipgloss.Color("#10B981") // Emerald green
 	warningColor   = lipgloss.Color("#EF4444") // Red for high usage
+	errorColor     = lipgloss.Color("#EF4444") // Red for high usage
 	textColor      = lipgloss.Color("#F9FAFB") // Light gray
 	dimTextColor   = lipgloss.Color("#6B7280") // Muted gray
 	bgColor        = lipgloss.Color("#1a1b26") // Dark background
