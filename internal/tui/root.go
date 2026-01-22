@@ -7,7 +7,9 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/neuronexul/mineworker-go/internal/domain/world"
 	"github.com/neuronexul/mineworker-go/internal/runtime/monitor"
+	utils "github.com/neuronexul/mineworker-go/internal/utils"
 )
 
 const logo = `
@@ -29,6 +31,7 @@ type sessionState int
 const (
 	stateMainMenu sessionState = iota
 	stateCreateWorld
+	stateCreatingWorld // New state for creation progress
 	stateManageWorld
 	stateSystemSetup
 )
@@ -36,17 +39,23 @@ const (
 type tickMsg time.Time
 type metricsMsg monitor.Metrics
 
+// Message to trigger server creation
+type startCreationMsg struct {
+	world *world.World
+}
+
 type Model struct {
-	state            sessionState
-	choices          []MenuItem
-	cursor           int
-	width            int
-	height           int
-	quitting         bool
-	currentTime      time.Time
-	monitor          *monitor.Monitor
-	metrics          monitor.Metrics
-	createWorldModel CreateWorldModel
+	state                 sessionState
+	choices               []MenuItem
+	cursor                int
+	width                 int
+	height                int
+	quitting              bool
+	currentTime           time.Time
+	monitor               *monitor.Monitor
+	metrics               monitor.Metrics
+	createWorldModel      CreateWorldModel
+	creationProgressModel CreationProgressModel
 }
 
 func NewModel() Model {
@@ -111,12 +120,22 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case metricsMsg:
 		m.metrics = monitor.Metrics(msg)
 		return m, m.pollMetrics()
+
+	case startCreationMsg:
+		// Transition to creation progress state
+		m.state = stateCreatingWorld
+		m.creationProgressModel = NewCreationProgressModel(msg.world)
+		m.creationProgressModel.width = m.width
+		m.creationProgressModel.height = m.height
+		return m, m.creationProgressModel.Init()
 	}
 
 	// Route based on current state
 	switch m.state {
 	case stateCreateWorld:
 		return m.updateCreateWorld(msg)
+	case stateCreatingWorld:
+		return m.updateCreatingWorld(msg)
 	default:
 		return m.updateMainMenu(msg)
 	}
@@ -125,11 +144,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m Model) updateCreateWorld(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
-		if msg.String() == "esc" {
+		switch msg.String() {
+		case "esc":
 			if m.createWorldModel.GoBack() {
 				// Go back to main menu
 				m.state = stateMainMenu
 				return m, nil
+			}
+		case "enter":
+			// Check if we're on review step and should start creation
+			if m.createWorldModel.currentStep == stepReview {
+				return m.startWorldCreation()
 			}
 		}
 	}
@@ -137,6 +162,61 @@ func (m Model) updateCreateWorld(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.createWorldModel, cmd = m.createWorldModel.Update(msg)
 	return m, cmd
+}
+
+func (m Model) updateCreatingWorld(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.KeyMsg:
+		switch msg.String() {
+		case "esc":
+			// Only allow escape if creation is complete
+			if m.creationProgressModel.IsComplete() {
+				m.state = stateMainMenu
+				return m, nil
+			}
+		case "enter":
+			// Return to menu if complete
+			if m.creationProgressModel.IsComplete() {
+				m.state = stateMainMenu
+				return m, nil
+			}
+		case "o":
+			// Open directory if successful
+			if m.creationProgressModel.IsSuccess() {
+				// Try to open the directory in file explorer
+				openDirectory(m.creationProgressModel.GetWorldPath())
+			}
+		}
+	}
+
+	var cmd tea.Cmd
+	m.creationProgressModel, cmd = m.creationProgressModel.Update(msg)
+	return m, cmd
+}
+
+func (m Model) startWorldCreation() (tea.Model, tea.Cmd) {
+	// Get configuration from form
+	cfg := m.createWorldModel.GetWorldConfig()
+
+	// Get base path from default paths (WorldsDir)
+	paths, err := utils.DefaultPaths()
+	if err != nil {
+		m.createWorldModel.errMsg = "Failed to get paths: " + err.Error()
+		return m, nil
+	}
+	basePath := paths.WorldsDir
+
+	// Create world from config
+	w, err := CreateWorldFromConfig(cfg, basePath)
+	if err != nil {
+		m.createWorldModel.errMsg = err.Error()
+		return m, nil
+	}
+
+	// Start creation
+	return m, func() tea.Msg {
+		return startCreationMsg{world: w}
+	}
 }
 
 func (m Model) updateMainMenu(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -198,6 +278,8 @@ func (m Model) View() string {
 	switch m.state {
 	case stateCreateWorld:
 		mainContent = m.createWorldModel.ViewContent()
+	case stateCreatingWorld:
+		mainContent = m.creationProgressModel.ViewContent()
 	default:
 		mainContent = m.viewMainMenuContent()
 	}
@@ -220,6 +302,16 @@ func (m Model) View() string {
 
 	// Combine content + status bar
 	fullScreen := centered + "\n" + statusBar
+
+	if m.width < 100 {
+		style := lipgloss.NewStyle().
+			Background(cardBgColor).
+			Width(m.width).
+			Height(m.height).
+			Align(lipgloss.Center, lipgloss.Center)
+
+		return style.Render("Please resize your terminal to a width of at least 100 columns")
+	}
 
 	return baseStyle.Width(m.width).Height(m.height).Render(fullScreen)
 }
@@ -267,4 +359,13 @@ func (m Model) formatMetricValue(percent float64) string {
 		return statusValueWarnStyle.Render(valueStr)
 	}
 	return statusValueCritStyle.Render(valueStr)
+}
+
+// openDirectory opens a directory in the system file explorer.
+func openDirectory(path string) {
+	// This is a no-op for now - would use platform-specific commands:
+	// Windows: explorer.exe <path>
+	// Linux: xdg-open <path>
+	// macOS: open <path>
+	_ = path
 }
