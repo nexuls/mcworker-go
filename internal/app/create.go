@@ -191,10 +191,17 @@ func (t *CreateTask) Execute(ctx context.Context) error {
 
 	// 9. Complete!
 	t.sendProgress(StageComplete, 1.0, "Server created successfully!")
+	t.log("\n\n")
 	t.log("=== Server creation complete! ===")
 	t.log("World: %s", t.World.Name)
 	t.log("Directory: %s", t.World.Path)
+	t.log("Java: %s", t.World.JavaPath)
+	t.log("Java Version: %s", t.World.JavaVersion)
+	t.log("Java Vendor: %s", t.World.JavaVendor)
+	t.log("Server JAR: %s", t.World.ServerJar)
+	t.log("Minecraft Version: %s", t.World.MinecraftVersion)
 	t.log("To start the server, run the start script in the world directory.")
+	t.log("\n")
 
 	return nil
 }
