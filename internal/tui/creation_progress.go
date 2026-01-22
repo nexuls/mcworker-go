@@ -95,8 +95,9 @@ func NewCreationProgressModel(w *world.World) CreationProgressModel {
 	return CreationProgressModel{
 		world:           w,
 		currentStage:    app.StageInit,
-		logs:            make([]string, 0, 100),
-		maxLogs:         100,
+		logs:            make([]string, 0, 500),
+		maxLogs:         500,
+		logsOffset:      -1, // -1 means auto-scroll to bottom
 		spinner:         sp,
 		width:           80,
 		height:          24,
@@ -179,6 +180,23 @@ func (m CreationProgressModel) Update(msg tea.Msg) (CreationProgressModel, tea.C
 	var cmds []tea.Cmd
 
 	switch msg := msg.(type) {
+	case tea.KeyMsg:
+		// Handle log scrolling
+		switch msg.String() {
+		case "up", "k":
+			m.scrollLogsUp(1)
+		case "down", "j":
+			m.scrollLogsDown(1)
+		case "pgup":
+			m.scrollLogsUp(10)
+		case "pgdown":
+			m.scrollLogsDown(10)
+		case "home":
+			m.logsOffset = 0
+		case "end":
+			m.logsOffset = -1 // Auto-scroll to bottom
+		}
+
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
@@ -268,6 +286,48 @@ func (m *CreationProgressModel) addLog(msg string) {
 	m.logs = append(m.logs, fmt.Sprintf("[%s] %s", timestamp, msg))
 	if len(m.logs) > m.maxLogs {
 		m.logs = m.logs[1:]
+	}
+	// If auto-scrolling is enabled, keep at bottom
+	if m.logsOffset == -1 {
+		// Keep auto-scroll enabled
+	}
+}
+
+// scrollLogsUp scrolls the log view up by n lines
+func (m *CreationProgressModel) scrollLogsUp(n int) {
+	maxLines := 12 // Visible lines in log box
+	if len(m.logs) <= maxLines {
+		return
+	}
+
+	// If at auto-scroll (bottom), set offset to end
+	if m.logsOffset == -1 {
+		m.logsOffset = len(m.logs) - maxLines
+	}
+
+	m.logsOffset -= n
+	if m.logsOffset < 0 {
+		m.logsOffset = 0
+	}
+}
+
+// scrollLogsDown scrolls the log view down by n lines
+func (m *CreationProgressModel) scrollLogsDown(n int) {
+	maxLines := 12 // Visible lines in log box
+	if len(m.logs) <= maxLines {
+		return
+	}
+
+	maxOffset := len(m.logs) - maxLines
+
+	// If at auto-scroll, nothing to scroll down
+	if m.logsOffset == -1 {
+		return
+	}
+
+	m.logsOffset += n
+	if m.logsOffset >= maxOffset {
+		m.logsOffset = -1 // Enable auto-scroll
 	}
 }
 
@@ -517,8 +577,23 @@ func (m CreationProgressModel) renderCurrentStatusBox(width, height int) string 
 	)
 }
 
-// renderLogsBox renders the logs in a bordered box
+// renderLogsBox renders the logs in a bordered box with scroll support
 func (m CreationProgressModel) renderLogsBox(width, maxLines int) string {
+	visibleLines := maxLines // Account for padding/border
+
+	// Calculate scroll indicator
+	var scrollIndicator string
+	if len(m.logs) > visibleLines {
+		switch m.logsOffset {
+		case -1:
+			scrollIndicator = " ▼" // At bottom (auto-scroll)
+		case 0:
+			scrollIndicator = " ▲" // At top
+		default:
+			scrollIndicator = " ↕" // In middle
+		}
+	}
+
 	titleStyle := lipgloss.NewStyle().
 		Foreground(secondaryColor).
 		Bold(true).
@@ -531,27 +606,53 @@ func (m CreationProgressModel) renderLogsBox(width, maxLines int) string {
 		BorderBackground(cardBgColor).
 		Padding(0, 1).
 		Width(width).
-		Height(maxLines - 1).
+		Height(maxLines).
 		Background(cardBgColor)
 
-	// Get last maxLines logs
-	displayLogs := m.logs
-	if len(displayLogs) > maxLines {
-		displayLogs = displayLogs[len(displayLogs)-maxLines:]
+	// Determine which logs to display based on offset
+	var displayLogs []string
+	if len(m.logs) <= visibleLines {
+		displayLogs = m.logs
+	} else if m.logsOffset == -1 {
+		// Auto-scroll: show last visibleLines
+		displayLogs = m.logs[len(m.logs)-visibleLines:]
+	} else {
+		end := m.logsOffset + visibleLines
+		if end > len(m.logs) {
+			end = len(m.logs)
+		}
+		displayLogs = m.logs[m.logsOffset:end]
 	}
 
 	logContent := strings.Builder{}
 	for _, log := range displayLogs {
-		logContent.WriteString(log + "\n")
+		// Truncate long log lines to fit width
+		logLine := log
+		maxLogWidth := width - 4 // Account for padding and border
+		if len(logLine) > maxLogWidth {
+			logLine = logLine[:maxLogWidth-3] + "..."
+		}
+		logContent.WriteString(logLine + "\n")
 	}
 
 	// Pad with empty lines if needed
-	for i := len(displayLogs); i < maxLines; i++ {
+	for i := len(displayLogs); i < visibleLines; i++ {
 		logContent.WriteString("\n")
 	}
 
+	// Build scroll hint
+	scrollHint := ""
+	if len(m.logs) > visibleLines {
+		hintStyle := lipgloss.NewStyle().Foreground(dimTextColor).Background(cardBgColor)
+		position := len(m.logs) - visibleLines
+		if m.logsOffset != -1 {
+			position = m.logsOffset
+		}
+		scrollHint = hintStyle.Render(fmt.Sprintf(" [%d/%d]", position+visibleLines, len(m.logs)))
+	}
+
 	return lipgloss.JoinVertical(lipgloss.Left,
-		titleStyle.Render("📋 Logs"),
+		titleStyle.Render("📋 Logs"+scrollIndicator+scrollHint),
 		logStyle.Render(logContent.String()),
 	)
 }
@@ -572,7 +673,9 @@ func (m CreationProgressModel) renderHelp() string {
 		)
 	}
 	return helpBarStyle.Render(
-		helpKeyStyle.Render("Esc") + helpDescStyle.Render(" Cancel"),
+		helpKeyStyle.Render("Esc") + helpDescStyle.Render(" Cancel") +
+			helpDescStyle.Render("    ") +
+			helpKeyStyle.Render("↑/↓") + helpDescStyle.Render(" Scroll logs"),
 	)
 }
 
