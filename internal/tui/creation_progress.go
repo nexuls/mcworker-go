@@ -124,9 +124,13 @@ func (m *CreationProgressModel) startCreation() tea.Cmd {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	m.cancel = cancel
 
+	// Capture references for the goroutine to avoid stale pointer issues
+	doneChan := m.doneChan
+	taskRef := m.task
+
 	// Start the creation task in a goroutine
 	go func() {
-		m.doneChan <- m.task.Execute(ctx)
+		doneChan <- taskRef.Execute(ctx)
 	}()
 
 	// Start listening for updates
@@ -135,15 +139,20 @@ func (m *CreationProgressModel) startCreation() tea.Cmd {
 
 // listenForUpdates listens for a single update from the task channels and returns it as a message
 // Priority: Progress > Logs > Done (to ensure all buffered messages are processed)
+// IMPORTANT: We capture task and doneChan by value to avoid issues with Bubble Tea's value receiver pattern
 func (m *CreationProgressModel) listenForUpdates() tea.Cmd {
+	// Capture references at call time to avoid closure capturing stale pointer state
+	task := m.task
+	doneChan := m.doneChan
+
 	return func() tea.Msg {
-		if m.task == nil {
+		if task == nil || doneChan == nil {
 			return nil
 		}
 
 		// First, try to read from Progress (non-blocking) - highest priority
 		select {
-		case update, ok := <-m.task.Progress:
+		case update, ok := <-task.Progress:
 			if ok {
 				return progressUpdateMsg(update)
 			}
@@ -154,7 +163,7 @@ func (m *CreationProgressModel) listenForUpdates() tea.Cmd {
 
 		// Then, try to read from Logs (non-blocking)
 		select {
-		case logMsg, ok := <-m.task.Logs:
+		case logMsg, ok := <-task.Logs:
 			if ok {
 				return logMessageMsg(logMsg)
 			}
@@ -164,35 +173,38 @@ func (m *CreationProgressModel) listenForUpdates() tea.Cmd {
 		}
 
 		// Finally, do a blocking wait on all channels
-		// At this point, Progress and Logs have no immediately available data
-		select {
-		case update, ok := <-m.task.Progress:
-			if ok {
-				return progressUpdateMsg(update)
+		// Loop until we get a valid message or doneChan fires
+		// This handles the case where Progress/Logs channels close before completion
+		for {
+			select {
+			case update, ok := <-task.Progress:
+				if ok {
+					return progressUpdateMsg(update)
+				}
+				// Channel closed, continue waiting for doneChan
+			case logMsg, ok := <-task.Logs:
+				if ok {
+					return logMessageMsg(logMsg)
+				}
+				// Channel closed, continue waiting for doneChan
+			case err := <-doneChan:
+				// Task completed, drain any remaining buffered messages
+				return drainAndCompleteTask(task, err)
 			}
-			// Channel closed, continue waiting
-		case logMsg, ok := <-m.task.Logs:
-			if ok {
-				return logMessageMsg(logMsg)
-			}
-			// Channel closed, continue waiting
-		case err := <-m.doneChan:
-			// Task completed, but drain any remaining buffered messages first
-			return m.drainAndComplete(err)
 		}
-		return nil
 	}
 }
 
-// drainAndComplete drains remaining messages from Progress/Logs and returns completion
-func (m *CreationProgressModel) drainAndComplete(err error) tea.Msg {
+// drainAndCompleteTask drains remaining messages from Progress/Logs and returns completion
+// This is a standalone function to avoid closure capturing issues with pointer receivers
+func drainAndCompleteTask(task *app.CreateTask, err error) tea.Msg {
 	var remainingUpdates []app.ProgressUpdate
 	var remainingLogs []string
 
 	// Drain remaining progress updates
 	for {
 		select {
-		case update, ok := <-m.task.Progress:
+		case update, ok := <-task.Progress:
 			if !ok {
 				goto drainLogs
 			}
@@ -206,7 +218,7 @@ drainLogs:
 	// Drain remaining log messages
 	for {
 		select {
-		case logMsg, ok := <-m.task.Logs:
+		case logMsg, ok := <-task.Logs:
 			if !ok {
 				goto done
 			}
@@ -218,7 +230,7 @@ drainLogs:
 
 done:
 	return creationCompleteMsg{
-		world:            m.world,
+		world:            nil, // Will be set from model state in Update handler
 		err:              err,
 		remainingUpdates: remainingUpdates,
 		remainingLogs:    remainingLogs,
