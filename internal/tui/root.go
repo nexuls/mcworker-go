@@ -66,7 +66,7 @@ func NewModel() Model {
 	mon.Start()
 
 	// Load and validate config
-	paths, _ := utils.DefaultPaths()
+	paths, _ := utils.GetPaths()
 	configPath := paths.ConfigFile
 
 	var configValid bool
@@ -226,7 +226,7 @@ func (m Model) startWorldCreation() (tea.Model, tea.Cmd) {
 	cfg := m.createWorldModel.GetWorldConfig()
 
 	// Get base path from default paths (WorldsDir)
-	paths, err := utils.DefaultPaths()
+	paths, err := utils.GetPaths()
 	if err != nil {
 		m.createWorldModel.errMsg = "Failed to get paths: " + err.Error()
 		return m, nil

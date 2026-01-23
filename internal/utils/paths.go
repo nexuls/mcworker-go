@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+
+	"github.com/neuronexul/mineworker-go/internal/config"
 )
 
 // Paths holds the resolved paths for the application.
@@ -25,8 +27,39 @@ type Paths struct {
 	ConfigFile string
 }
 
+// GetPaths returns paths using values from config, falling back to defaults.
+func GetPaths() (*Paths, error) {
+	defaults, err := defaultPaths()
+	if err != nil {
+		return nil, err
+	}
+
+	// Load config (returns default config if file doesn't exist)
+	cfg, err := config.Load(defaults.ConfigFile)
+	if err != nil {
+		// If config loading fails, just use defaults
+		return defaults, nil
+	}
+
+	// Apply config values with fallback to defaults
+	if cfg.Base.WorldsDir != "" {
+		defaults.WorldsDir = cfg.Base.WorldsDir
+	}
+	if cfg.Base.JavaDir != "" {
+		defaults.JavaDir = cfg.Base.JavaDir
+	}
+
+	return defaults, nil
+}
+
 // DefaultPaths returns the default paths for the current platform.
-func DefaultPaths() (*Paths, error) {
+// Deprecated: Use GetPaths() instead which includes config values.
+// func DefaultPaths() (*Paths, error) {
+// 	return defaultPaths()
+// }
+
+// defaultPaths returns the default paths for the current platform.
+func defaultPaths() (*Paths, error) {
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
 		return nil, err

@@ -55,7 +55,7 @@ type CreateTask struct {
 
 // NewCreateTask creates a new create task.
 func NewCreateTask(w *world.World) (*CreateTask, error) {
-	paths, err := utils.DefaultPaths()
+	paths, err := utils.GetPaths()
 	if err != nil {
 		return nil, fmt.Errorf("failed to get paths: %w", err)
 	}
