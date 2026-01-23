@@ -13,6 +13,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/neuronexul/mineworker-go/internal/app"
+	"github.com/neuronexul/mineworker-go/internal/config"
 	"github.com/neuronexul/mineworker-go/internal/domain/world"
 )
 
@@ -48,6 +49,9 @@ type CreationProgressModel struct {
 	// World being created
 	world *world.World
 
+	// Config for session management
+	cfg *config.Config
+
 	// Progress tracking
 	currentStage    app.Stage
 	stageProgress   float64
@@ -75,13 +79,14 @@ type CreationProgressModel struct {
 }
 
 // NewCreationProgressModel creates a new creation progress model
-func NewCreationProgressModel(w *world.World) CreationProgressModel {
+func NewCreationProgressModel(w *world.World, cfg *config.Config) CreationProgressModel {
 	sp := spinner.New()
 	sp.Spinner = spinner.Dot
 	sp.Style = lipgloss.NewStyle().Foreground(secondaryColor).Background(cardBgColor)
 
 	return CreationProgressModel{
 		world:           w,
+		cfg:             cfg,
 		currentStage:    app.StageInit,
 		logs:            make([]string, 0, 500),
 		maxLogs:         500,
@@ -102,8 +107,8 @@ func (m *CreationProgressModel) Init() tea.Cmd {
 
 // startCreation begins the server creation process
 func (m *CreationProgressModel) startCreation() tea.Cmd {
-	// Create task
-	task, err := app.NewCreateTask(m.world)
+	// Create task with config
+	task, err := app.NewCreateTask(m.world, m.cfg)
 	if err != nil {
 		m.failed = true
 		m.errMsg = err.Error()

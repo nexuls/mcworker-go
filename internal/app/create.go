@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/neuronexul/mineworker-go/internal/config"
 	"github.com/neuronexul/mineworker-go/internal/domain/server"
 	"github.com/neuronexul/mineworker-go/internal/domain/world"
 	"github.com/neuronexul/mineworker-go/internal/network"
@@ -54,7 +55,7 @@ type CreateTask struct {
 }
 
 // NewCreateTask creates a new create task.
-func NewCreateTask(w *world.World) (*CreateTask, error) {
+func NewCreateTask(w *world.World, cfg *config.Config) (*CreateTask, error) {
 	paths, err := utils.GetPaths()
 	if err != nil {
 		return nil, fmt.Errorf("failed to get paths: %w", err)
@@ -66,7 +67,7 @@ func NewCreateTask(w *world.World) (*CreateTask, error) {
 		Logs:        make(chan string, 100),
 		paths:       paths,
 		javaManager: java.NewManager(paths),
-		scriptGen:   scripts.NewGenerator(),
+		scriptGen:   scripts.NewGenerator(cfg),
 	}, nil
 }
 

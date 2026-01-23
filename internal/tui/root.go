@@ -152,7 +152,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case startCreationMsg:
 		// Transition to creation progress state
 		m.state = stateCreatingWorld
-		m.creationProgressModel = NewCreationProgressModel(msg.world)
+		// Load config for session management
+		paths, _ := utils.GetPaths()
+		cfg, _ := config.Load(paths.ConfigFile)
+		m.creationProgressModel = NewCreationProgressModel(msg.world, cfg)
 		m.creationProgressModel.width = m.width
 		m.creationProgressModel.height = m.height
 		return m, m.creationProgressModel.Init()
