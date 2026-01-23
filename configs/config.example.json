@@ -1,0 +1,54 @@
+{
+  "base": {
+    "worlds_dir": "~/worlds",
+    "java_dir": "~/.mcworker/java",
+    "default_java_vendor": "temurin",
+    "default_server_type": "paper",
+    "default_ram": {
+      "min": "2G",
+      "max": "4G"
+    }
+  },
+  "dns": {
+    "provider": "cloudflare",
+    "cloudflare": {
+      "api_token": "YOUR_CLOUDFLARE_API_TOKEN",
+      "zone_id": "YOUR_ZONE_ID",
+      "base_domain": "example.com",
+      "record_type": "A",
+      "proxied": false
+    }
+  },
+  "storage": {
+    "preferred_provider": "local",
+    "preferred_location": "~/.mcworker/backups",
+    "local": {
+      "backup_dir": "~/.mcworker/backups",
+      "max_backups": 10
+    },
+    "gdrive": {
+      "credentials_file": "~/.mcworker/gdrive-credentials.json",
+      "token_file": "~/.mcworker/gdrive-token.json",
+      "folder_id": "YOUR_GDRIVE_FOLDER_ID"
+    },
+    "s3": {
+      "bucket": "your-bucket-name",
+      "region": "us-east-1",
+      "access_key_id": "YOUR_ACCESS_KEY_ID",
+      "secret_access_key": "YOUR_SECRET_ACCESS_KEY",
+      "endpoint": "",
+      "path_prefix": "minecraft-backups/"
+    },
+    "dropbox": {
+      "access_token": "YOUR_DROPBOX_ACCESS_TOKEN",
+      "refresh_token": "",
+      "app_key": "YOUR_APP_KEY",
+      "app_secret": "YOUR_APP_SECRET",
+      "base_path": "/minecraft-backups"
+    }
+  },
+  "session": {
+    "preferred_manager": "tmux",
+    "session_prefix": "mc-"
+  }
+}
