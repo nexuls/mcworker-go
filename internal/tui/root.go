@@ -58,6 +58,7 @@ type Model struct {
 	createWorldModel      CreateWorldModel
 	creationProgressModel CreationProgressModel
 	systemSetupModel      SystemSetupModel
+	manageWorldsModel     ManageWorldsModel
 	configValid           bool
 	configErrors          []string
 }
@@ -167,6 +168,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.updateCreateWorld(msg)
 	case stateCreatingWorld:
 		return m.updateCreatingWorld(msg)
+	case stateManageWorld:
+		return m.updateManageWorlds(msg)
 	case stateSystemSetup:
 		return m.updateSystemSetup(msg)
 	default:
@@ -224,6 +227,23 @@ func (m Model) updateCreatingWorld(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	var cmd tea.Cmd
 	m.creationProgressModel, cmd = m.creationProgressModel.Update(msg)
+	return m, cmd
+}
+
+func (m Model) updateManageWorlds(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.KeyMsg:
+		switch msg.String() {
+		case "esc":
+			if m.manageWorldsModel.GoBack() {
+				m.state = stateMainMenu
+				return m, nil
+			}
+		}
+	}
+
+	var cmd tea.Cmd
+	m.manageWorldsModel, cmd = m.manageWorldsModel.Update(msg)
 	return m, cmd
 }
 
@@ -365,8 +385,11 @@ func (m Model) handleSelection() (tea.Model, tea.Cmd) {
 		if !m.configValid {
 			return m, nil
 		}
-		// TODO: Implement manage worlds
-		return m, nil
+		m.state = stateManageWorld
+		m.manageWorldsModel = NewManageWorldsModel()
+		m.manageWorldsModel.width = m.width
+		m.manageWorldsModel.height = m.height
+		return m, m.manageWorldsModel.Init()
 	case 2: // System Setup
 		m.state = stateSystemSetup
 		m.systemSetupModel = NewSystemSetupModel()
@@ -393,6 +416,8 @@ func (m Model) View() string {
 		mainContent = m.createWorldModel.ViewContent()
 	case stateCreatingWorld:
 		mainContent = m.creationProgressModel.ViewContent()
+	case stateManageWorld:
+		mainContent = m.manageWorldsModel.ViewContent()
 	case stateSystemSetup:
 		mainContent = m.systemSetupModel.ViewContent()
 	default:
