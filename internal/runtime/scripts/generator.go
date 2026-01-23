@@ -8,8 +8,8 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/neuronexul/mineworker-go/internal/config"
-	"github.com/neuronexul/mineworker-go/internal/domain/world"
+	"github.com/neuronexul/mcworker/internal/config"
+	"github.com/neuronexul/mcworker/internal/domain/world"
 )
 
 // Generator creates start/stop scripts for worlds.

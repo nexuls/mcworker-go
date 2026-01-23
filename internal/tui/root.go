@@ -7,10 +7,10 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/neuronexul/mineworker-go/internal/config"
-	"github.com/neuronexul/mineworker-go/internal/domain/world"
-	"github.com/neuronexul/mineworker-go/internal/runtime/monitor"
-	utils "github.com/neuronexul/mineworker-go/internal/utils"
+	"github.com/neuronexul/mcworker/internal/config"
+	"github.com/neuronexul/mcworker/internal/domain/world"
+	"github.com/neuronexul/mcworker/internal/runtime/monitor"
+	utils "github.com/neuronexul/mcworker/internal/utils"
 )
 
 const logo = `

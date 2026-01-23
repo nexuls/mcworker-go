@@ -4,13 +4,13 @@
 // Example usage:
 //
 //	import (
-//		_ "github.com/neuronexul/mineworker-go/internal/servers"
+//		_ "github.com/neuronexul/mcworker/internal/servers"
 //	)
 package servers
 
 import (
 	// Import all server implementations to trigger their init() functions
-	_ "github.com/neuronexul/mineworker-go/internal/servers/fabric"
-	_ "github.com/neuronexul/mineworker-go/internal/servers/forge"
-	_ "github.com/neuronexul/mineworker-go/internal/servers/vanilla"
+	_ "github.com/neuronexul/mcworker/internal/servers/fabric"
+	_ "github.com/neuronexul/mcworker/internal/servers/forge"
+	_ "github.com/neuronexul/mcworker/internal/servers/vanilla"
 )

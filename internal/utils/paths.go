@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"github.com/neuronexul/mineworker-go/internal/config"
+	"github.com/neuronexul/mcworker/internal/config"
 )
 
 // Paths holds the resolved paths for the application.

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/neuronexul/mineworker-go/internal/domain/server"
+	"github.com/neuronexul/mcworker/internal/domain/server"
 )
 
 const (

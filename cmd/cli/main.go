@@ -5,7 +5,7 @@ import (
 	"os"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/neuronexul/mineworker-go/internal/tui"
+	"github.com/neuronexul/mcworker/internal/tui"
 )
 
 func main() {

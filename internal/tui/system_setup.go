@@ -7,8 +7,8 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/neuronexul/mineworker-go/internal/config"
-	utils "github.com/neuronexul/mineworker-go/internal/utils"
+	"github.com/neuronexul/mcworker/internal/config"
+	utils "github.com/neuronexul/mcworker/internal/utils"
 )
 
 const setupTitle = `

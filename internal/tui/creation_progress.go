@@ -12,9 +12,9 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/neuronexul/mineworker-go/internal/app"
-	"github.com/neuronexul/mineworker-go/internal/config"
-	"github.com/neuronexul/mineworker-go/internal/domain/world"
+	"github.com/neuronexul/mcworker/internal/app"
+	"github.com/neuronexul/mcworker/internal/config"
+	"github.com/neuronexul/mcworker/internal/domain/world"
 )
 
 // Stage display information

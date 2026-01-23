@@ -10,8 +10,8 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/neuronexul/mineworker-go/internal/domain/server"
-	_ "github.com/neuronexul/mineworker-go/internal/servers" // Register all servers
+	"github.com/neuronexul/mcworker/internal/domain/server"
+	_ "github.com/neuronexul/mcworker/internal/servers" // Register all servers
 )
 
 const title = `

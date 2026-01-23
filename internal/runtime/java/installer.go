@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	utils "github.com/neuronexul/mineworker-go/internal/utils"
+	utils "github.com/neuronexul/mcworker/internal/utils"
 )
 
 const (

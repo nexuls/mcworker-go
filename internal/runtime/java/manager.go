@@ -9,7 +9,7 @@ import (
 	"runtime"
 	"sync"
 
-	utils "github.com/neuronexul/mineworker-go/internal/utils"
+	utils "github.com/neuronexul/mcworker/internal/utils"
 )
 
 // Manager handles Java installation resolution and management.

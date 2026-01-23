@@ -1,4 +1,4 @@
-module github.com/neuronexul/mineworker-go
+module github.com/neuronexul/mcworker
 
 go 1.25.6
 

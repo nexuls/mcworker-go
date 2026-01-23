@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/neuronexul/mineworker-go/internal/config"
+	"github.com/neuronexul/mcworker/internal/config"
 )
 
 // TmuxProvider manages tmux sessions.

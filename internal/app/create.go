@@ -9,13 +9,13 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/neuronexul/mineworker-go/internal/config"
-	"github.com/neuronexul/mineworker-go/internal/domain/server"
-	"github.com/neuronexul/mineworker-go/internal/domain/world"
-	"github.com/neuronexul/mineworker-go/internal/network"
-	"github.com/neuronexul/mineworker-go/internal/runtime/java"
-	"github.com/neuronexul/mineworker-go/internal/runtime/scripts"
-	utils "github.com/neuronexul/mineworker-go/internal/utils"
+	"github.com/neuronexul/mcworker/internal/config"
+	"github.com/neuronexul/mcworker/internal/domain/server"
+	"github.com/neuronexul/mcworker/internal/domain/world"
+	"github.com/neuronexul/mcworker/internal/network"
+	"github.com/neuronexul/mcworker/internal/runtime/java"
+	"github.com/neuronexul/mcworker/internal/runtime/scripts"
+	utils "github.com/neuronexul/mcworker/internal/utils"
 )
 
 // Stage represents a stage in the creation process.

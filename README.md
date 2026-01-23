@@ -29,7 +29,7 @@ A terminal-based Minecraft server management tool built with Go and [Bubble Tea]
 
 ```bash
 # Clone the repository
-git clone https://github.com/neuronexul/mineworker-go.git
+git clone https://github.com/neuronexul/mcworker.git
 cd mineworker-go
 
 # Build

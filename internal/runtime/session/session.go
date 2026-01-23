@@ -4,7 +4,7 @@ package session
 import (
 	"errors"
 
-	"github.com/neuronexul/mineworker-go/internal/config"
+	"github.com/neuronexul/mcworker/internal/config"
 )
 
 var (
