@@ -3,6 +3,8 @@ package session
 
 import (
 	"errors"
+
+	"github.com/neuronexul/mineworker-go/internal/config"
 )
 
 var (
@@ -67,9 +69,9 @@ type Provider interface {
 
 // DefaultProvider returns the best available provider for the current system.
 // Priority: tmux > screen > foreground
-func DefaultProvider() Provider {
+func DefaultProvider(cfg *config.Config) Provider {
 	// Try tmux first
-	tmux := NewTmuxProvider()
+	tmux := NewTmuxProvider(cfg)
 	if tmux.Available() {
 		return tmux
 	}

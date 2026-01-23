@@ -7,16 +7,25 @@ import (
 	"os/exec"
 	"strings"
 	"sync"
+
+	"github.com/neuronexul/mineworker-go/internal/config"
 )
 
 // TmuxProvider manages tmux sessions.
 type TmuxProvider struct {
-	mu sync.Mutex
+	mu            sync.Mutex
+	sessionPrefix string
 }
 
 // NewTmuxProvider creates a new tmux provider.
-func NewTmuxProvider() *TmuxProvider {
-	return &TmuxProvider{}
+func NewTmuxProvider(cfg *config.Config) *TmuxProvider {
+	prefix := "mc-" // default prefix
+	if cfg != nil && cfg.Session.SessionPrefix != "" {
+		prefix = cfg.Session.SessionPrefix
+	}
+	return &TmuxProvider{
+		sessionPrefix: prefix,
+	}
 }
 
 // Name returns the provider name.
@@ -31,34 +40,39 @@ func (p *TmuxProvider) Available() bool {
 }
 
 // CreateSession creates a new tmux session.
+// The session name will be prefixed with the configured session prefix.
 func (p *TmuxProvider) CreateSession(name string) (Session, error) {
 	if !p.Available() {
 		return nil, ErrProviderUnavailable
 	}
 	return &TmuxSession{
-		name: name,
+		name: p.sessionPrefix + name,
 	}, nil
 }
 
 // GetSession gets an existing tmux session by name.
+// The name should be the base name without the prefix.
 func (p *TmuxProvider) GetSession(name string) (Session, error) {
 	if !p.Available() {
 		return nil, ErrProviderUnavailable
 	}
 
+	fullName := p.sessionPrefix + name
+
 	// Check if session exists
-	cmd := exec.Command("tmux", "has-session", "-t", name)
+	cmd := exec.Command("tmux", "has-session", "-t", fullName)
 	if err := cmd.Run(); err != nil {
 		return nil, ErrSessionNotFound
 	}
 
 	return &TmuxSession{
-		name:    name,
+		name:    fullName,
 		running: true,
 	}, nil
 }
 
-// ListSessions lists all tmux sessions.
+// ListSessions lists all tmux sessions managed by this provider.
+// Only returns sessions that match the configured prefix.
 func (p *TmuxProvider) ListSessions() ([]string, error) {
 	if !p.Available() {
 		return nil, ErrProviderUnavailable
@@ -71,9 +85,17 @@ func (p *TmuxProvider) ListSessions() ([]string, error) {
 		return []string{}, nil
 	}
 
-	sessions := strings.Split(strings.TrimSpace(string(output)), "\n")
-	if len(sessions) == 1 && sessions[0] == "" {
+	allSessions := strings.Split(strings.TrimSpace(string(output)), "\n")
+	if len(allSessions) == 1 && allSessions[0] == "" {
 		return []string{}, nil
+	}
+
+	// Filter sessions that match our prefix and strip the prefix
+	var sessions []string
+	for _, s := range allSessions {
+		if strings.HasPrefix(s, p.sessionPrefix) {
+			sessions = append(sessions, strings.TrimPrefix(s, p.sessionPrefix))
+		}
 	}
 	return sessions, nil
 }
