@@ -92,7 +92,7 @@ func NewModel() Model {
 		state: stateMainMenu,
 		choices: []MenuItem{
 			{title: "Create World", description: "Set up a new Minecraft server world", icon: "🌍"},
-			{title: "Manage Worlds", description: "Start, stop, and configure existing worlds", icon: "⚙️ "},
+			{title: "Manage Worlds", description: "Start, stop, and configure existing worlds", icon: "⚙️"},
 			{title: "System Setup", description: "Configure Paths, networking, and cloud storage", icon: "🔧"},
 			{title: "Exit", description: "Close MineWorker and return to terminal", icon: "👋"},
 		},
