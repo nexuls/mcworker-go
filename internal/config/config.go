@@ -155,10 +155,8 @@ type DropboxConfig struct {
 }
 
 // SessionConfig contains session manager configuration.
+// Note: Only tmux is supported as the session manager.
 type SessionConfig struct {
-	// PreferredManager is the preferred session manager (tmux or screen).
-	PreferredManager string `json:"preferred_manager,omitempty"`
-
 	// SessionPrefix is the prefix for session names.
 	SessionPrefix string `json:"session_prefix,omitempty"`
 }
@@ -182,8 +180,7 @@ func DefaultConfig() *Config {
 			PreferredProvider: "local",
 		},
 		Session: SessionConfig{
-			PreferredManager: "tmux",
-			SessionPrefix:    "mc-",
+			SessionPrefix: "mc-",
 		},
 	}
 }

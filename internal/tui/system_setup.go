@@ -61,7 +61,6 @@ const (
 	setupFocusDropboxPath
 
 	// Session settings fields
-	setupFocusSessionManager
 	setupFocusSessionPrefix
 )
 
@@ -104,9 +103,7 @@ type SystemSetupModel struct {
 	dropboxPathInput     textinput.Model
 
 	// Session settings
-	sessionManagers     []string
-	sessionManagerIndex int
-	sessionPrefixInput  textinput.Model
+	sessionPrefixInput textinput.Model
 
 	// UI State
 	currentStep  setupFormStep
@@ -276,15 +273,6 @@ func NewSystemSetupModel() SystemSetupModel {
 		}
 	}
 
-	sessionManagers := []string{"tmux", "screen"}
-	sessionManagerIndex := 0
-	for i, v := range sessionManagers {
-		if v == existingCfg.Session.PreferredManager {
-			sessionManagerIndex = i
-			break
-		}
-	}
-
 	cfRecordTypes := []string{"A", "AAAA"}
 	cfRecordTypeIndex := 0
 	if existingCfg.DNS.Cloudflare != nil && existingCfg.DNS.Cloudflare.RecordType == "AAAA" {
@@ -327,9 +315,7 @@ func NewSystemSetupModel() SystemSetupModel {
 		dropboxPathInput:     dropboxPathInput,
 
 		// Session settings
-		sessionManagers:     sessionManagers,
-		sessionManagerIndex: sessionManagerIndex,
-		sessionPrefixInput:  sessionPrefixInput,
+		sessionPrefixInput: sessionPrefixInput,
 
 		// UI State
 		currentStep:    setupStepBase,
@@ -488,8 +474,6 @@ func (m *SystemSetupModel) handleLeftRight(delta int) {
 		m.cfProxied = !m.cfProxied
 	case setupFocusStorageProvider:
 		m.storageProviderIndex = (m.storageProviderIndex + delta + len(m.storageProviders)) % len(m.storageProviders)
-	case setupFocusSessionManager:
-		m.sessionManagerIndex = (m.sessionManagerIndex + delta + len(m.sessionManagers)) % len(m.sessionManagers)
 	}
 }
 
@@ -564,13 +548,9 @@ func (m *SystemSetupModel) nextField() {
 		m.nextStorageField()
 
 	case setupStepSession:
-		switch m.currentFocus {
-		case setupFocusSessionManager:
-			m.currentFocus = setupFocusSessionPrefix
-			m.sessionPrefixInput.Focus()
-		case setupFocusSessionPrefix:
-			m.currentFocus = setupFocusSessionManager
-		}
+		// Only one field - session prefix loops to itself
+		m.currentFocus = setupFocusSessionPrefix
+		m.sessionPrefixInput.Focus()
 	}
 }
 
@@ -682,13 +662,9 @@ func (m *SystemSetupModel) prevField() {
 		m.prevStorageField()
 
 	case setupStepSession:
-		switch m.currentFocus {
-		case setupFocusSessionManager:
-			m.currentFocus = setupFocusSessionPrefix
-			m.sessionPrefixInput.Focus()
-		case setupFocusSessionPrefix:
-			m.currentFocus = setupFocusSessionManager
-		}
+		// Only one field - session prefix loops to itself
+		m.currentFocus = setupFocusSessionPrefix
+		m.sessionPrefixInput.Focus()
 	}
 }
 
@@ -776,7 +752,8 @@ func (m *SystemSetupModel) setInitialFocusForStep() {
 	case setupStepStorage:
 		m.currentFocus = setupFocusStorageProvider
 	case setupStepSession:
-		m.currentFocus = setupFocusSessionManager
+		m.currentFocus = setupFocusSessionPrefix
+		m.sessionPrefixInput.Focus()
 	case setupStepReview:
 		m.currentFocus = -1
 	}
@@ -1018,8 +995,13 @@ func (m SystemSetupModel) renderSessionStep(width int) string {
 	var sb strings.Builder
 	fieldWidth := width - 8
 
-	managerDisplay := m.renderOptionSelector(m.sessionManagers, m.sessionManagerIndex)
-	sb.WriteString(m.renderField("Session Manager", managerDisplay, m.currentFocus == setupFocusSessionManager, "Use ←/→ to change", fieldWidth))
+	// Display that tmux is the only supported session manager
+	tmuxInfo := lipgloss.NewStyle().
+		Foreground(secondaryColor).
+		Background(cardBgColor).
+		Bold(true).
+		Render("tmux (only supported)")
+	sb.WriteString(m.renderField("Session Manager", tmuxInfo, false, "Only tmux is supported for session management", fieldWidth))
 	sb.WriteString("\n\n")
 
 	sb.WriteString(m.renderField("Session Prefix", m.sessionPrefixInput.View(), m.currentFocus == setupFocusSessionPrefix, "Prefix for session names (e.g., mc-)", fieldWidth))
@@ -1119,7 +1101,7 @@ func (m SystemSetupModel) renderReviewStep(width int) string {
 	// Session settings
 	sb.WriteString(sectionStyle.Render("▸ Session Settings"))
 	sb.WriteString("\n")
-	sb.WriteString(row("Session Manager", m.sessionManagers[m.sessionManagerIndex]))
+	sb.WriteString(row("Session Manager", "tmux"))
 	sb.WriteString("\n")
 	sb.WriteString(row("Session Prefix", m.sessionPrefixInput.Value()))
 
@@ -1294,8 +1276,7 @@ func (m SystemSetupModel) buildConfig() *config.Config {
 		}
 	}
 
-	// Session settings
-	cfg.Session.PreferredManager = m.sessionManagers[m.sessionManagerIndex]
+	// Session settings - tmux is the only supported manager
 	cfg.Session.SessionPrefix = m.sessionPrefixInput.Value()
 
 	return cfg
