@@ -245,3 +245,41 @@ func (w *World) AcceptEula() error {
 	content := "# Minecraft EULA\n# https://account.mojang.com/documents/minecraft_eula\n# Auto-accepted by MineWorker\neula=true\n"
 	return os.WriteFile(eulaPath, []byte(content), 0644)
 }
+
+// DiscoverWorlds scans the worlds directory and returns all valid worlds.
+// It reads each subdirectory's worker.json and returns a slice of World pointers.
+// Directories without a valid worker.json are skipped.
+func DiscoverWorlds(worldsDir string) ([]*World, error) {
+	var worlds []*World
+
+	// Check if directory exists
+	if _, err := os.Stat(worldsDir); os.IsNotExist(err) {
+		return worlds, nil // Return empty slice if directory doesn't exist
+	}
+
+	// Read all entries in the worlds directory
+	entries, err := os.ReadDir(worldsDir)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read worlds directory: %w", err)
+	}
+
+	for _, entry := range entries {
+		// Skip non-directories
+		if !entry.IsDir() {
+			continue
+		}
+
+		worldPath := filepath.Join(worldsDir, entry.Name())
+
+		// Try to load the world config
+		w, err := LoadConfig(worldPath)
+		if err != nil {
+			// Skip directories without valid worker.json
+			continue
+		}
+
+		worlds = append(worlds, w)
+	}
+
+	return worlds, nil
+}
