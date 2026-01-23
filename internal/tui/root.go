@@ -57,6 +57,7 @@ type Model struct {
 	metrics               monitor.Metrics
 	createWorldModel      CreateWorldModel
 	creationProgressModel CreationProgressModel
+	systemSetupModel      SystemSetupModel
 	configValid           bool
 	configErrors          []string
 }
@@ -92,7 +93,7 @@ func NewModel() Model {
 		choices: []MenuItem{
 			{title: "Create World", description: "Set up a new Minecraft server world", icon: "🌍"},
 			{title: "Manage Worlds", description: "Start, stop, and configure existing worlds", icon: "⚙️ "},
-			{title: "System Setup", description: "Configure Java, networking, and cloud storage", icon: "🔧"},
+			{title: "System Setup", description: "Configure Paths, networking, and cloud storage", icon: "🔧"},
 			{title: "Exit", description: "Close MineWorker and return to terminal", icon: "👋"},
 		},
 		cursor:       cursor,
@@ -163,6 +164,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.updateCreateWorld(msg)
 	case stateCreatingWorld:
 		return m.updateCreatingWorld(msg)
+	case stateSystemSetup:
+		return m.updateSystemSetup(msg)
 	default:
 		return m.updateMainMenu(msg)
 	}
@@ -219,6 +222,51 @@ func (m Model) updateCreatingWorld(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.creationProgressModel, cmd = m.creationProgressModel.Update(msg)
 	return m, cmd
+}
+
+func (m Model) updateSystemSetup(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.KeyMsg:
+		switch msg.String() {
+		case "esc":
+			if m.systemSetupModel.GoBack() {
+				// Reload config status and go back to main menu
+				m.reloadConfigStatus()
+				m.state = stateMainMenu
+				return m, nil
+			}
+		case "enter":
+			// If setup is complete (saved), return to menu
+			if m.systemSetupModel.IsComplete() {
+				m.reloadConfigStatus()
+				m.state = stateMainMenu
+				return m, nil
+			}
+		}
+	}
+
+	var cmd tea.Cmd
+	m.systemSetupModel, cmd = m.systemSetupModel.Update(msg)
+	return m, cmd
+}
+
+func (m *Model) reloadConfigStatus() {
+	paths, _ := utils.GetPaths()
+	configPath := paths.ConfigFile
+
+	if !config.Exists(configPath) {
+		m.configValid = false
+		m.configErrors = []string{"Config file not found. Please complete System Setup."}
+	} else {
+		cfg, _ := config.Load(configPath)
+		m.configErrors = cfg.Validate()
+		m.configValid = len(m.configErrors) == 0
+	}
+
+	// Reset cursor if config is now valid
+	if m.configValid && m.cursor == 2 {
+		m.cursor = 0
+	}
 }
 
 func (m Model) startWorldCreation() (tea.Model, tea.Cmd) {
@@ -317,8 +365,11 @@ func (m Model) handleSelection() (tea.Model, tea.Cmd) {
 		// TODO: Implement manage worlds
 		return m, nil
 	case 2: // System Setup
-		// TODO: Implement system setup
-		return m, nil
+		m.state = stateSystemSetup
+		m.systemSetupModel = NewSystemSetupModel()
+		m.systemSetupModel.width = m.width
+		m.systemSetupModel.height = m.height
+		return m, m.systemSetupModel.Init()
 	case 3: // Exit
 		m.quitting = true
 		return m, tea.Quit
@@ -339,6 +390,8 @@ func (m Model) View() string {
 		mainContent = m.createWorldModel.ViewContent()
 	case stateCreatingWorld:
 		mainContent = m.creationProgressModel.ViewContent()
+	case stateSystemSetup:
+		mainContent = m.systemSetupModel.ViewContent()
 	default:
 		mainContent = m.viewMainMenuContent()
 	}
