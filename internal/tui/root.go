@@ -7,6 +7,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/neuronexul/mineworker-go/internal/config"
 	"github.com/neuronexul/mineworker-go/internal/domain/world"
 	"github.com/neuronexul/mineworker-go/internal/runtime/monitor"
 	utils "github.com/neuronexul/mineworker-go/internal/utils"
@@ -56,11 +57,35 @@ type Model struct {
 	metrics               monitor.Metrics
 	createWorldModel      CreateWorldModel
 	creationProgressModel CreationProgressModel
+	configValid           bool
+	configErrors          []string
 }
 
 func NewModel() Model {
 	mon := monitor.NewMonitor(2 * time.Second)
 	mon.Start()
+
+	// Load and validate config
+	paths, _ := utils.DefaultPaths()
+	configPath := paths.ConfigFile
+
+	var configValid bool
+	var configErrors []string
+
+	// Check if config file exists first
+	if !config.Exists(configPath) {
+		configValid = false
+		configErrors = []string{"Config file not found. Please complete System Setup."}
+	} else {
+		cfg, _ := config.Load(configPath)
+		configErrors = cfg.Validate()
+		configValid = len(configErrors) == 0
+	}
+
+	cursor := 0
+	if !configValid {
+		cursor = 2
+	}
 
 	return Model{
 		state: stateMainMenu,
@@ -70,12 +95,14 @@ func NewModel() Model {
 			{title: "System Setup", description: "Configure Java, networking, and cloud storage", icon: "🔧"},
 			{title: "Exit", description: "Close MineWorker and return to terminal", icon: "👋"},
 		},
-		cursor:      0,
-		width:       80,
-		height:      24,
-		currentTime: time.Now(),
-		monitor:     mon,
-		metrics:     mon.Get(),
+		cursor:       cursor,
+		width:        80,
+		height:       24,
+		currentTime:  time.Now(),
+		monitor:      mon,
+		metrics:      mon.Get(),
+		configValid:  configValid,
+		configErrors: configErrors,
 	}
 }
 
@@ -228,16 +255,34 @@ func (m Model) updateMainMenu(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.monitor.Stop()
 			return m, tea.Quit
 		case "up", "k", "w":
-			if m.cursor > 0 {
-				m.cursor--
+			if !m.configValid {
+				// Skip disabled items (0 and 1), only allow 2 and 3
+				if m.cursor == 3 {
+					m.cursor = 2
+				} else {
+					m.cursor = 3
+				}
 			} else {
-				m.cursor = len(m.choices) - 1
+				if m.cursor > 0 {
+					m.cursor--
+				} else {
+					m.cursor = len(m.choices) - 1
+				}
 			}
 		case "down", "j", "s":
-			if m.cursor < len(m.choices)-1 {
-				m.cursor++
+			if !m.configValid {
+				// Skip disabled items (0 and 1), only allow 2 and 3
+				if m.cursor == 2 {
+					m.cursor = 3
+				} else {
+					m.cursor = 2
+				}
 			} else {
-				m.cursor = 0
+				if m.cursor < len(m.choices)-1 {
+					m.cursor++
+				} else {
+					m.cursor = 0
+				}
 			}
 		case "enter", " ":
 			return m.handleSelection()
@@ -255,11 +300,25 @@ func (m Model) updateMainMenu(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m Model) handleSelection() (tea.Model, tea.Cmd) {
 	switch m.cursor {
 	case 0: // Create World
+		// Block if config is invalid
+		if !m.configValid {
+			return m, nil
+		}
 		m.state = stateCreateWorld
 		m.createWorldModel = NewCreateWorldModel()
 		m.createWorldModel.width = m.width
 		m.createWorldModel.height = m.height
 		return m, m.createWorldModel.Init()
+	case 1: // Manage Worlds
+		// Block if config is invalid
+		if !m.configValid {
+			return m, nil
+		}
+		// TODO: Implement manage worlds
+		return m, nil
+	case 2: // System Setup
+		// TODO: Implement system setup
+		return m, nil
 	case 3: // Exit
 		m.quitting = true
 		return m, tea.Quit
