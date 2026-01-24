@@ -1,0 +1,154 @@
+package world_management
+
+import (
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+)
+
+// SidebarItem represents a menu item in the sidebar
+type SidebarItem struct {
+	Icon  string
+	Label string
+	Key   string // Keyboard shortcut display
+}
+
+// SidebarModel handles the sidebar navigation
+type SidebarModel struct {
+	items        []SidebarItem
+	cursor       int
+	scrollOffset int
+	width        int
+	height       int
+	focused      bool
+}
+
+// NewSidebarModel creates a new sidebar model with default items
+func NewSidebarModel() SidebarModel {
+	return SidebarModel{
+		items: []SidebarItem{
+			{Icon: "💻", Label: "Console", Key: "F1"},
+			{Icon: "👥", Label: "Players", Key: "F2"},
+			{Icon: "🧩", Label: "Mods / Plugins", Key: "F3"},
+			{Icon: "📁", Label: "Files", Key: "F4"},
+			{Icon: "💾", Label: "Backup", Key: "F5"},
+			{Icon: "⚙️", Label: "Settings", Key: "F6"},
+		},
+		cursor:  0,
+		focused: true,
+	}
+}
+
+// Init initializes the sidebar
+func (m SidebarModel) Init() tea.Cmd {
+	return nil
+}
+
+// Update handles sidebar input
+func (m SidebarModel) Update(msg tea.Msg) (SidebarModel, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.KeyMsg:
+		switch msg.String() {
+		case "up", "k":
+			if m.cursor > 0 {
+				m.cursor--
+			}
+		case "down", "j":
+			if m.cursor < len(m.items)-1 {
+				m.cursor++
+			}
+		case "f1":
+			m.cursor = 0
+		case "f2":
+			m.cursor = 1
+		case "f3":
+			m.cursor = 2
+		case "f4":
+			m.cursor = 3
+		case "f5":
+			m.cursor = 4
+		case "f6":
+			m.cursor = 5
+		}
+	}
+	return m, nil
+}
+
+// SetSize sets the sidebar dimensions
+func (m *SidebarModel) SetSize(width, height int) {
+	m.width = width
+	m.height = height
+}
+
+// SetFocused sets the focus state
+func (m *SidebarModel) SetFocused(focused bool) {
+	m.focused = focused
+}
+
+// GetCursor returns the current cursor position
+func (m SidebarModel) GetCursor() int {
+	return m.cursor
+}
+
+// View renders the sidebar
+func (m SidebarModel) View() string {
+	var lines []string
+
+	// Title
+	title := "MC Worker"
+	titleRendered := sidebarTitleStyle.Width(m.width - 4).Render(title)
+	lines = append(lines, titleRendered)
+	lines = append(lines, "") // spacing
+
+	// Menu items
+	for i, item := range m.items {
+		var line string
+		if i == m.cursor {
+			indicator := sidebarSelectedIndicator.Render("▶ ")
+			icon := sidebarSelectedStyle.Render(item.Icon + " ")
+			label := sidebarSelectedStyle.Render(item.Label)
+			line = indicator + icon + label
+		} else {
+			space := lipgloss.NewStyle().Background(cardBgColor).Render("  ")
+			icon := sidebarItemStyle.Render(item.Icon + " ")
+			label := sidebarItemStyle.Render(item.Label)
+			line = space + icon + label
+		}
+		lines = append(lines, line)
+	}
+
+	// Calculate space needed for help box
+	helpBoxLines := 5
+	menuContentLines := len(lines)
+	spacerLines := m.height - menuContentLines - helpBoxLines
+
+	// Add spacer
+	if spacerLines > 0 {
+		for i := 0; i < spacerLines; i++ {
+			lines = append(lines, "")
+		}
+	}
+
+	// Help box
+	helpLines := m.renderHelpBox()
+	lines = append(lines, helpLines...)
+
+	content := strings.Join(lines, "\n")
+
+	// Apply border based on focus
+	style := sidebarBorderStyle.Width(m.width).Height(m.height)
+	if m.focused {
+		style = style.BorderForeground(primaryColor)
+	}
+
+	return style.Render(content)
+}
+
+// renderHelpBox renders context-sensitive help
+func (m SidebarModel) renderHelpBox() []string {
+	boxStyle := helpBoxStyle.Width(m.width - 4)
+	helpText := "Use ↑↓ to navigate\nEnter to select\nEsc to go back"
+	rendered := boxStyle.Render(helpText)
+	return strings.Split(rendered, "\n")
+}
