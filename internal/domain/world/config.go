@@ -59,8 +59,7 @@ type CPUConfig struct {
 
 // NetworkSection contains network configuration.
 type NetworkSection struct {
-	Port int    `json:"port"`
-	DNS  string `json:"dns,omitempty"`
+	Port int `json:"port"`
 }
 
 // ModEntry represents a single mod.
@@ -113,7 +112,6 @@ func (w *World) ToWorkerConfig() *WorkerConfig {
 		},
 		Network: NetworkSection{
 			Port: w.Port,
-			DNS:  w.DNS,
 		},
 	}
 }
@@ -133,7 +131,6 @@ func FromWorkerConfig(cfg *WorkerConfig, basePath string) *World {
 		MinRAM:           cfg.Resources.RAM.Min,
 		MaxRAM:           cfg.Resources.RAM.Max,
 		Port:             cfg.Network.Port,
-		DNS:              cfg.Network.DNS,
 	}
 }
 

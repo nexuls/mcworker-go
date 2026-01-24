@@ -33,8 +33,7 @@ type World struct {
 	MaxRAM string `json:"max_ram"`
 
 	// Network
-	Port int    `json:"port"`
-	DNS  string `json:"dns,omitempty"`
+	Port int `json:"port"`
 
 	// Game settings
 	OnlineMode  bool   `json:"online_mode"`
@@ -55,7 +54,6 @@ type WorldConfig struct {
 	MinecraftVersion string
 	ServerType       string
 	Port             int
-	DNS              string
 	OnlineMode       bool
 	Difficulty       string
 	Gamemode         string
@@ -85,7 +83,6 @@ func NewWorld(cfg WorldConfig) (*World, error) {
 	w.MinecraftVersion = cfg.MinecraftVersion
 	w.ServerType = cfg.ServerType
 	w.Port = cfg.Port
-	w.DNS = cfg.DNS
 	w.OnlineMode = cfg.OnlineMode
 	w.Difficulty = cfg.Difficulty
 	w.Gamemode = cfg.Gamemode

@@ -182,7 +182,6 @@ func (t *CreateTask) Execute(ctx context.Context) error {
 
 	if err := network.Setup(network.NetworkConfig{
 		Port:   t.World.Port,
-		DNS:    t.World.DNS,
 		Public: true,
 	}); err != nil {
 		t.log("Warning: Network configuration incomplete: %v", err)

@@ -36,7 +36,6 @@ const (
 	focusName fieldFocus = iota
 	focusDescription
 	focusPort
-	focusDNS
 	focusMinRAM
 	focusMaxRAM
 	focusServerType
@@ -61,7 +60,6 @@ type CreateWorldModel struct {
 	nameInput        textinput.Model
 	descriptionInput textinput.Model
 	portInput        textinput.Model
-	dnsInput         textinput.Model
 	minRAMInput      textinput.Model
 	maxRAMInput      textinput.Model
 
@@ -144,16 +142,6 @@ func NewCreateWorldModel() CreateWorldModel {
 	portInput.Cursor.Style = cursorStyle
 	portInput.PromptStyle = promptStyle
 
-	// DNS input
-	dnsInput := textinput.New()
-	dnsInput.Placeholder = "mc.example.com (optional)"
-	dnsInput.CharLimit = 64
-	dnsInput.Width = 40
-	dnsInput.TextStyle = inputStyle
-	dnsInput.PlaceholderStyle = placeholderStyle
-	dnsInput.Cursor.Style = cursorStyle
-	dnsInput.PromptStyle = promptStyle
-
 	// Min RAM input
 	minRAMInput := textinput.New()
 	minRAMInput.Placeholder = "2G"
@@ -185,7 +173,6 @@ func NewCreateWorldModel() CreateWorldModel {
 		nameInput:          nameInput,
 		descriptionInput:   descInput,
 		portInput:          portInput,
-		dnsInput:           dnsInput,
 		minRAMInput:        minRAMInput,
 		maxRAMInput:        maxRAMInput,
 		serverTypes:        server.ListInfo(),
@@ -281,7 +268,6 @@ func (m CreateWorldModel) Update(msg tea.Msg) (CreateWorldModel, tea.Cmd) {
 		isTextInputFocused := m.currentFocus == focusName ||
 			m.currentFocus == focusDescription ||
 			m.currentFocus == focusPort ||
-			m.currentFocus == focusDNS ||
 			m.currentFocus == focusMinRAM ||
 			m.currentFocus == focusMaxRAM
 
@@ -349,8 +335,6 @@ func (m *CreateWorldModel) updateFocusedInput(msg tea.Msg) tea.Cmd {
 		m.descriptionInput, cmd = m.descriptionInput.Update(msg)
 	case focusPort:
 		m.portInput, cmd = m.portInput.Update(msg)
-	case focusDNS:
-		m.dnsInput, cmd = m.dnsInput.Update(msg)
 	case focusMinRAM:
 		m.minRAMInput, cmd = m.minRAMInput.Update(msg)
 	case focusMaxRAM:
@@ -423,9 +407,6 @@ func (m *CreateWorldModel) nextField() {
 	case stepNetwork:
 		switch m.currentFocus {
 		case focusPort:
-			m.currentFocus = focusDNS
-			m.dnsInput.Focus()
-		case focusDNS:
 			m.currentFocus = focusMinRAM
 			m.minRAMInput.Focus()
 		case focusMinRAM:
@@ -473,9 +454,6 @@ func (m *CreateWorldModel) prevField() {
 		}
 	case stepNetwork:
 		switch m.currentFocus {
-		case focusDNS:
-			m.currentFocus = focusPort
-			m.portInput.Focus()
 		case focusPort:
 			m.currentFocus = focusMaxRAM
 			m.maxRAMInput.Focus()
@@ -483,8 +461,8 @@ func (m *CreateWorldModel) prevField() {
 			m.currentFocus = focusMinRAM
 			m.minRAMInput.Focus()
 		case focusMinRAM:
-			m.currentFocus = focusDNS
-			m.dnsInput.Focus()
+			m.currentFocus = focusPort
+			m.portInput.Focus()
 		}
 	case stepServer:
 		switch m.currentFocus {
@@ -513,7 +491,6 @@ func (m *CreateWorldModel) blurAllInputs() {
 	m.nameInput.Blur()
 	m.descriptionInput.Blur()
 	m.portInput.Blur()
-	m.dnsInput.Blur()
 	m.minRAMInput.Blur()
 	m.maxRAMInput.Blur()
 }
@@ -716,10 +693,6 @@ func (m CreateWorldModel) renderNetworkStep(width int) string {
 
 	// Port field
 	sb.WriteString(m.renderField("Server Port", m.portInput.View(), m.currentFocus == focusPort, "Default Minecraft port is 25565", fieldWidth))
-	sb.WriteString("\n\n")
-
-	// DNS field
-	sb.WriteString(m.renderField("Custom DNS", m.dnsInput.View(), m.currentFocus == focusDNS, "Optional domain name for your server", fieldWidth))
 	sb.WriteString("\n\n")
 
 	// Min RAM field
@@ -950,12 +923,6 @@ func (m CreateWorldModel) renderReviewStep(width int) string {
 	sb.WriteString("\n")
 	sb.WriteString(row("Port", m.portInput.Value()))
 	sb.WriteString("\n")
-	dns := m.dnsInput.Value()
-	if dns == "" {
-		dns = "(none)"
-	}
-	sb.WriteString(row("DNS", dns))
-	sb.WriteString("\n")
 	sb.WriteString(row("Memory", m.minRAMInput.Value()+" - "+m.maxRAMInput.Value()))
 	sb.WriteString("\n")
 	if len(m.serverTypes) > 0 {
@@ -1041,13 +1008,11 @@ func (m CreateWorldModel) renderFormHelp() string {
 	return helpBarStyle.Render(strings.Join(items, helpDescStyle.Render("    ")))
 }
 
-// GetWorldConfig returns the current form values as a configuration
 func (m CreateWorldModel) GetWorldConfig() map[string]interface{} {
 	config := map[string]interface{}{
 		"name":        m.nameInput.Value(),
 		"description": m.descriptionInput.Value(),
 		"port":        m.portInput.Value(),
-		"dns":         m.dnsInput.Value(),
 		"onlineMode":  m.onlineMode,
 		"pvp":         m.pvpEnabled,
 		"allowFlight": m.allowFlightEnabled,

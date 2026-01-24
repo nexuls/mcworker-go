@@ -8,6 +8,7 @@ import (
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/neuronexul/mcworker/internal/config"
 	"github.com/neuronexul/mcworker/internal/domain/world"
 )
 
@@ -40,6 +41,7 @@ const (
 // DashboardModel is the main console/dashboard screen
 type DashboardModel struct {
 	world *world.World
+	cfg   *config.Config
 
 	// Log management
 	logs         []string
@@ -65,7 +67,7 @@ type DashboardModel struct {
 }
 
 // NewDashboardModel creates a new dashboard model for a world
-func NewDashboardModel(w *world.World) DashboardModel {
+func NewDashboardModel(w *world.World, cfg *config.Config) DashboardModel {
 	// Create viewport for logs
 	vp := viewport.New(80, 10)
 	vp.Style = lipgloss.NewStyle().Background(cardBgColor)
@@ -81,6 +83,7 @@ func NewDashboardModel(w *world.World) DashboardModel {
 
 	return DashboardModel{
 		world:          w,
+		cfg:            cfg,
 		logs:           make([]string, 0, maxLogLines),
 		logsViewport:   vp,
 		commandInput:   ti,
@@ -321,8 +324,8 @@ func (m DashboardModel) renderHeader(width int) string {
 
 	// Info row
 	hostPort := fmt.Sprintf("localhost:%d", m.world.Port)
-	if m.world.DNS != "" {
-		hostPort = fmt.Sprintf("%s:%d", m.world.DNS, m.world.Port)
+	if m.cfg != nil && m.cfg.DNS.Cloudflare != nil && m.cfg.DNS.Cloudflare.BaseDomain != "" {
+		hostPort = fmt.Sprintf("%s:%d", m.cfg.DNS.Cloudflare.BaseDomain, m.world.Port)
 	}
 
 	serverType := m.world.ServerType

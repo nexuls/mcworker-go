@@ -770,7 +770,6 @@ func CreateWorldFromConfig(cfg map[string]interface{}, basePath string) (*world.
 		MinecraftVersion: getString(cfg, "mcVersion", ""),
 		ServerType:       getString(cfg, "serverType", "vanilla"),
 		Port:             getInt(cfg, "port", 25565),
-		DNS:              getString(cfg, "dns", ""),
 		OnlineMode:       getBool(cfg, "onlineMode", true),
 		Difficulty:       getString(cfg, "difficulty", "normal"),
 		Gamemode:         getString(cfg, "gamemode", "survival"),

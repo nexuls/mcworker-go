@@ -248,7 +248,10 @@ func (m Model) updateManageWorlds(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// Open world dashboard for selected world
 			if selectedWorld := m.manageWorldsModel.GetSelectedWorld(); selectedWorld != nil {
 				m.state = stateWorldDashboard
-				m.worldDashboardModel = world_management.NewWrapperModel(selectedWorld)
+				// Load config for BaseDomain display
+				paths, _ := utils.GetPaths()
+				cfg, _ := config.Load(paths.ConfigFile)
+				m.worldDashboardModel = world_management.NewWrapperModel(selectedWorld, cfg)
 				m.worldDashboardModel.SetSize(m.width, m.height)
 				return m, m.worldDashboardModel.Init()
 			}

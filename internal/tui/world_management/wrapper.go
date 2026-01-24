@@ -2,6 +2,7 @@ package world_management
 
 import (
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/neuronexul/mcworker/internal/config"
 	"github.com/neuronexul/mcworker/internal/domain/world"
 )
 
@@ -20,6 +21,7 @@ const (
 // WrapperModel wraps all world management sub-screens
 type WrapperModel struct {
 	world         *world.World
+	cfg           *config.Config
 	currentScreen Screen
 	dashboard     DashboardModel
 	// Future screens:
@@ -34,11 +36,12 @@ type WrapperModel struct {
 }
 
 // NewWrapperModel creates a new wrapper model for a world
-func NewWrapperModel(w *world.World) WrapperModel {
+func NewWrapperModel(w *world.World, cfg *config.Config) WrapperModel {
 	return WrapperModel{
 		world:         w,
+		cfg:           cfg,
 		currentScreen: ScreenConsole,
-		dashboard:     NewDashboardModel(w),
+		dashboard:     NewDashboardModel(w, cfg),
 	}
 }
 

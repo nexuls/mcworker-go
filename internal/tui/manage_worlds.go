@@ -20,6 +20,7 @@ const manageWorldsTitle = `
 // ManageWorldsModel handles the manage worlds screen.
 type ManageWorldsModel struct {
 	worlds       []*world.World
+	cfg          *config.Config
 	cursor       int
 	scrollOffset int
 	width        int
@@ -54,6 +55,7 @@ func NewManageWorldsModel() ManageWorldsModel {
 	}
 
 	m.worlds = worlds
+	m.cfg = cfg
 	return m
 }
 
@@ -262,8 +264,8 @@ func (m ManageWorldsModel) renderWorldItem(index int, w *world.World, selected b
 	}
 
 	hostPort := fmt.Sprintf("localhost:%d", w.Port)
-	if w.DNS != "" {
-		hostPort = fmt.Sprintf("%s:%d", w.DNS, w.Port)
+	if m.cfg != nil && m.cfg.DNS.Cloudflare != nil && m.cfg.DNS.Cloudflare.BaseDomain != "" {
+		hostPort = fmt.Sprintf("%s:%d", m.cfg.DNS.Cloudflare.BaseDomain, w.Port)
 	}
 
 	if selected {
