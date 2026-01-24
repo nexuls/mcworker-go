@@ -110,6 +110,14 @@ func (m ManageWorldsModel) GoBack() bool {
 	return true // Always allow going back
 }
 
+// GetSelectedWorld returns the currently selected world, or nil if no selection.
+func (m ManageWorldsModel) GetSelectedWorld() *world.World {
+	if len(m.worlds) == 0 || m.cursor >= len(m.worlds) {
+		return nil
+	}
+	return m.worlds[m.cursor]
+}
+
 // ViewContent renders the manage worlds screen content.
 func (m ManageWorldsModel) ViewContent() string {
 	contentWidth := m.width

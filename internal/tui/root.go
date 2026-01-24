@@ -10,6 +10,7 @@ import (
 	"github.com/neuronexul/mcworker/internal/config"
 	"github.com/neuronexul/mcworker/internal/domain/world"
 	"github.com/neuronexul/mcworker/internal/runtime/monitor"
+	"github.com/neuronexul/mcworker/internal/tui/world_management"
 	utils "github.com/neuronexul/mcworker/internal/utils"
 )
 
@@ -34,6 +35,7 @@ const (
 	stateCreateWorld
 	stateCreatingWorld // New state for creation progress
 	stateManageWorld
+	stateWorldDashboard // World dashboard screen
 	stateSystemSetup
 )
 
@@ -59,6 +61,7 @@ type Model struct {
 	creationProgressModel CreationProgressModel
 	systemSetupModel      SystemSetupModel
 	manageWorldsModel     ManageWorldsModel
+	worldDashboardModel   world_management.WrapperModel
 	configValid           bool
 	configErrors          []string
 }
@@ -170,6 +173,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.updateCreatingWorld(msg)
 	case stateManageWorld:
 		return m.updateManageWorlds(msg)
+	case stateWorldDashboard:
+		return m.updateWorldDashboard(msg)
 	case stateSystemSetup:
 		return m.updateSystemSetup(msg)
 	default:
@@ -239,11 +244,35 @@ func (m Model) updateManageWorlds(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.state = stateMainMenu
 				return m, nil
 			}
+		case "enter":
+			// Open world dashboard for selected world
+			if selectedWorld := m.manageWorldsModel.GetSelectedWorld(); selectedWorld != nil {
+				m.state = stateWorldDashboard
+				m.worldDashboardModel = world_management.NewWrapperModel(selectedWorld)
+				m.worldDashboardModel.SetSize(m.width, m.height)
+				return m, m.worldDashboardModel.Init()
+			}
 		}
 	}
 
 	var cmd tea.Cmd
 	m.manageWorldsModel, cmd = m.manageWorldsModel.Update(msg)
+	return m, cmd
+}
+
+func (m Model) updateWorldDashboard(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.KeyMsg:
+		switch msg.String() {
+		case "esc":
+			// Go back to manage worlds
+			m.state = stateManageWorld
+			return m, nil
+		}
+	}
+
+	var cmd tea.Cmd
+	m.worldDashboardModel, cmd = m.worldDashboardModel.Update(msg)
 	return m, cmd
 }
 
@@ -418,6 +447,8 @@ func (m Model) View() string {
 		mainContent = m.creationProgressModel.ViewContent()
 	case stateManageWorld:
 		mainContent = m.manageWorldsModel.ViewContent()
+	case stateWorldDashboard:
+		mainContent = m.worldDashboardModel.ViewContent()
 	case stateSystemSetup:
 		mainContent = m.systemSetupModel.ViewContent()
 	default:
@@ -443,7 +474,7 @@ func (m Model) View() string {
 	// Combine content + status bar
 	fullScreen := centered + "\n" + statusBar
 
-	if m.width < 100 {
+	if m.width < 105 {
 		style := lipgloss.NewStyle().
 			Background(cardBgColor).
 			Width(m.width).
