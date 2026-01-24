@@ -484,7 +484,7 @@ func (m Model) View() string {
 			Height(m.height).
 			Align(lipgloss.Center, lipgloss.Center)
 
-		return style.Render("Please resize your terminal to a width of at least 100 columns")
+		return style.Render("A terminal of width at least 100 columns is required for the tui,\n\nPlease Resize or Zoom out to view the tui.")
 	}
 
 	return baseStyle.Width(m.width).Height(m.height).Render(fullScreen)
