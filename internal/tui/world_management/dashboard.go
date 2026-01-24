@@ -125,14 +125,17 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 
 		case "ctrl+s":
 			m.selectedButton = ButtonStart
+			m.handleButtonSelect()
 			return m, nil
 
 		case "ctrl+r":
 			m.selectedButton = ButtonRestart
+			m.handleButtonSelect()
 			return m, nil
 
 		case "ctrl+shift+q":
 			m.selectedButton = ButtonStop
+			m.handleButtonSelect()
 			return m, nil
 		}
 
