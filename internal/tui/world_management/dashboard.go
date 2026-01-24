@@ -535,7 +535,15 @@ func (m DashboardModel) buildBottomBorder(width int, borderColorVal lipgloss.Col
 	const bottomRight = "╯"
 	const horizontal = "─"
 
-	scrollLabel := fmt.Sprintf(" %d%% ", scrollPercent)
+	arrow := "↕"
+	switch scrollPercent {
+	case 0:
+		arrow = "↑"
+	case 100:
+		arrow = "↓"
+	}
+
+	scrollLabel := fmt.Sprintf(" %d%% %s ", scrollPercent, arrow)
 	labelLen := len([]rune(scrollLabel))
 
 	// Calculate border segments
