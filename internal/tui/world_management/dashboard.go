@@ -231,7 +231,8 @@ func (m *DashboardModel) updateDimensions() {
 	}
 
 	m.logsViewport.Width = contentWidth - 4 // account for borders
-	m.logsViewport.Height = logsHeight - 2  // account for borders
+	m.logsViewport.Height = logsHeight + 1  // account for borders
+	m.logsViewport.YPosition = headerHeight + 1
 
 	m.sidebar.SetSize(sidebarWidth, availableHeight-1)
 	m.commandInput.Width = contentWidth - 8
