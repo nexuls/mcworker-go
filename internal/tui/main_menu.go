@@ -42,29 +42,29 @@ func (m Model) renderMenu(width int) string {
 	titleLine := menuTitleStyle.Render("  Main Menu")
 	menuItems.WriteString(titleLine)
 	menuItems.WriteString("\n")
-	menuItems.WriteString(lipgloss.NewStyle().Background(cardBgColor).Foreground(lipgloss.Color("#3b4261")).Render(strings.Repeat("─", width-6)))
+	menuItems.WriteString(lipgloss.NewStyle().Background(cardBgColor).Foreground(borderColor).Render(strings.Repeat("─", width-6)))
 	menuItems.WriteString("\n")
 
 	// Show warning banner if config is invalid
 	if !m.configValid {
 		warningStyle := lipgloss.NewStyle().
 			Background(lipgloss.Color("#3b2a2a")).
-			Foreground(lipgloss.Color("#ff6b6b")).
+			Foreground(errorColor).
 			Bold(true).
 			Padding(0, 1).
 			Align(lipgloss.Center).
 			Width(width - 6)
 		warningIcon := lipgloss.NewStyle().
 			Background(lipgloss.Color("#3b2a2a")).
-			Foreground(lipgloss.Color("#ff6b6b")).
+			Foreground(errorColor).
 			Render("⚠️ ")
 		warningText := lipgloss.NewStyle().
 			Background(lipgloss.Color("#3b2a2a")).
-			Foreground(lipgloss.Color("#ff6b6b")).
+			Foreground(errorColor).
 			Render("System Setup Required")
 		warningHint := lipgloss.NewStyle().
 			Background(lipgloss.Color("#3b2a2a")).
-			Foreground(lipgloss.Color("#888899")).
+			Foreground(dimTextColor).
 			Italic(true).
 			Render(" - Complete setup to unlock all features")
 		menuItems.WriteString(warningStyle.Render(warningIcon + warningText + warningHint))
@@ -93,10 +93,10 @@ func (m Model) renderMenuItem(index int, item MenuItem, selected bool, disabled 
 		// Disabled item - grayed out
 		disabledStyle := lipgloss.NewStyle().
 			Background(cardBgColor).
-			Foreground(lipgloss.Color("#4a4a5a"))
+			Foreground(dimTextColor)
 		lockIcon := lipgloss.NewStyle().
 			Background(cardBgColor).
-			Foreground(lipgloss.Color("#5a5a6a")).
+			Foreground(dimTextColor).
 			Render(" 🔒 ")
 
 		space := lipgloss.NewStyle().Background(cardBgColor).Render("   ")

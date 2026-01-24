@@ -33,7 +33,7 @@ var (
 			Background(bgColor)
 
 	logoStyle = lipgloss.NewStyle().
-			Foreground(primaryColor).
+			Foreground(secondaryColor).
 			Bold(true).
 			Background(bgColor)
 
