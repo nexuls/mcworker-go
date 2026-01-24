@@ -48,6 +48,26 @@ func (m SidebarModel) Init() tea.Cmd {
 // Update handles sidebar input
 func (m SidebarModel) Update(msg tea.Msg) (SidebarModel, tea.Cmd) {
 	switch msg := msg.(type) {
+
+	case tea.MouseMsg:
+		switch msg.Action {
+		case tea.MouseActionPress:
+			switch msg.Button {
+			case tea.MouseButtonWheelUp:
+				if m.cursor > 0 {
+					m.cursor--
+				}
+
+			case tea.MouseButtonWheelDown:
+				if m.cursor < len(m.items)-1 {
+					m.cursor++
+				}
+
+			case tea.MouseButtonLeft:
+				m.handleEnter()
+			}
+		}
+
 	case tea.KeyMsg:
 		switch msg.String() {
 		case "up", "k":
