@@ -2,21 +2,27 @@ package tui
 
 import (
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/neuronexul/mcworker/internal/tui/styles"
 )
 
-// Color palette
+// Re-export colors for backward compatibility
 var (
-	primaryColor   = lipgloss.Color("#7C3AED") // Vibrant purple
-	secondaryColor = lipgloss.Color("#10B981") // Emerald green
-	accentColor    = lipgloss.Color("#F59E0B") // Amber
-	successColor   = lipgloss.Color("#10B981") // Emerald green
-	warningColor   = lipgloss.Color("#EF4444") // Red for high usage
-	errorColor     = lipgloss.Color("#EF4444") // Red for high usage
-	textColor      = lipgloss.Color("#F9FAFB") // Light gray
-	dimTextColor   = lipgloss.Color("#6B7280") // Muted gray
-	bgColor        = lipgloss.Color("#1a1b26") // Dark background
-	cardBgColor    = lipgloss.Color("#1a1b26") // Card background
-	statusBgColor  = lipgloss.Color("#16161e") // Status bar background
+	primaryColor   = styles.PrimaryColor
+	secondaryColor = styles.SecondaryColor
+	accentColor    = styles.AccentColor
+	borderColor    = styles.BorderColor
+
+	successColor = styles.SuccessColor
+	warningColor = styles.WarningColor
+	errorColor   = styles.ErrorColor
+
+	textColor    = styles.TextColor
+	dimTextColor = styles.DimTextColor
+
+	bgColor       = styles.BgColor
+	cardBgColor   = styles.CardBgColor
+	statusBgColor = styles.StatusBgColor
 )
 
 const maxWidth = 90
@@ -38,7 +44,7 @@ var (
 
 	menuBoxStyle = lipgloss.NewStyle().
 			Border(lipgloss.RoundedBorder()).
-			BorderForeground(lipgloss.Color("#3b4261")).
+			BorderForeground(borderColor).
 			BorderBackground(cardBgColor).
 			Background(cardBgColor).
 			Padding(0, 3, 1)
@@ -72,7 +78,7 @@ var (
 			Background(statusBgColor)
 
 	statusLabelStyle = lipgloss.NewStyle().
-				Foreground(lipgloss.Color("#565f89")).
+				Foreground(dimTextColor).
 				Background(statusBgColor)
 
 	statusValueStyle = lipgloss.NewStyle().
@@ -119,7 +125,7 @@ var (
 	// Form styles
 	formBoxStyle = lipgloss.NewStyle().
 			Border(lipgloss.RoundedBorder()).
-			BorderForeground(lipgloss.Color("#3b4261")).
+			BorderForeground(borderColor).
 			BorderBackground(cardBgColor).
 			Background(cardBgColor).
 			Padding(1, 3)

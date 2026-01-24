@@ -2,20 +2,27 @@ package world_management
 
 import (
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/neuronexul/mcworker/internal/tui/styles"
 )
 
-// Import colors from parent TUI package pattern
+// Import colors from shared styles package
 var (
-	primaryColor   = lipgloss.Color("#7C3AED") // Vibrant purple
-	secondaryColor = lipgloss.Color("#10B981") // Emerald green
-	accentColor    = lipgloss.Color("#F59E0B") // Amber
-	successColor   = lipgloss.Color("#10B981") // Emerald green
-	warningColor   = lipgloss.Color("#EF4444") // Red
-	textColor      = lipgloss.Color("#F9FAFB") // Light gray
-	dimTextColor   = lipgloss.Color("#6B7280") // Muted gray
-	bgColor        = lipgloss.Color("#1a1b26") // Dark background
-	cardBgColor    = lipgloss.Color("#1a1b26") // Card background
-	borderColor    = lipgloss.Color("#3b4261") // Border color
+	primaryColor   = styles.PrimaryColor
+	secondaryColor = styles.SecondaryColor
+	accentColor    = styles.AccentColor
+	borderColor    = styles.BorderColor
+
+	successColor = styles.SuccessColor
+	warningColor = styles.WarningColor
+	errorColor   = styles.ErrorColor
+
+	textColor    = styles.TextColor
+	dimTextColor = styles.DimTextColor
+
+	bgColor       = styles.BgColor
+	cardBgColor   = styles.CardBgColor
+	statusBgColor = styles.StatusBgColor
 )
 
 // Sidebar styles
@@ -129,7 +136,7 @@ var (
 			Foreground(lipgloss.Color("#8a8a8a"))
 
 	stopButtonFocusedStyle = stopButtonStyle.
-				BorderForeground(warningColor).
+				BorderForeground(errorColor).
 				Foreground(textColor).
 				Bold(true)
 )
