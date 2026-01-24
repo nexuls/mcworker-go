@@ -70,9 +70,16 @@ func (m SidebarModel) Update(msg tea.Msg) (SidebarModel, tea.Cmd) {
 			m.cursor = 4
 		case "f6":
 			m.cursor = 5
+		case "enter":
+			m.handleEnter()
 		}
 	}
 	return m, nil
+}
+
+// handleEnter handles the enter key press
+func (m SidebarModel) handleEnter() {
+
 }
 
 // SetSize sets the sidebar dimensions
