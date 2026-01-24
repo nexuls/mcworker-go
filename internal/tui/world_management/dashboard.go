@@ -153,6 +153,8 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 				if m.selectedButton < ButtonStop {
 					m.selectedButton++
 				}
+			case "enter":
+				m.handleButtonSelect()
 			}
 
 		case FocusLogs:
@@ -210,6 +212,19 @@ func (m *DashboardModel) cycleFocusBackward() {
 	case FocusInput:
 		m.commandInput.Blur()
 		m.focusArea = FocusLogs
+	}
+}
+
+// handleButtonSelect handles the button selection action
+func (m *DashboardModel) handleButtonSelect() {
+	// Dummy
+	switch m.selectedButton {
+	case ButtonStart:
+		m.addLog("[ACTION] Start button pressed")
+	case ButtonRestart:
+		m.addLog("[ACTION] Restart button pressed")
+	case ButtonStop:
+		m.addLog("[ACTION] Stop button pressed")
 	}
 }
 
