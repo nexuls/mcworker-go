@@ -8,6 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/neuronexul/mcworker/internal/config"
+	"github.com/neuronexul/mcworker/internal/network"
 	utils "github.com/neuronexul/mcworker/internal/utils"
 )
 
@@ -1213,6 +1214,30 @@ func (m SystemSetupModel) saveConfig() error {
 	paths, err := utils.GetPaths()
 	if err != nil {
 		return err
+	}
+
+	// If DNS is enabled, get public IP and configure Cloudflare
+	if m.dnsEnabled && cfg.DNS.Cloudflare != nil {
+		// Get the server's public IP address
+		publicIP, err := network.GetPublicIP()
+		if err != nil {
+			return fmt.Errorf("failed to get public IP: %w", err)
+		}
+
+		// Configure and create DNS record
+		dns := network.NewDNS()
+		dns.Configure(
+			cfg.DNS.Cloudflare.APIToken,
+			cfg.DNS.Cloudflare.ZoneID,
+			cfg.DNS.Cloudflare.BaseDomain,
+			cfg.DNS.Cloudflare.RecordType,
+			cfg.DNS.Cloudflare.Proxied,
+		)
+
+		// Create a root record for the base domain pointing to the public IP
+		if err := dns.CreateRecord("", publicIP); err != nil {
+			return fmt.Errorf("failed to configure Cloudflare DNS: %w", err)
+		}
 	}
 
 	return cfg.Save(paths.ConfigFile)
