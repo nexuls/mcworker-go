@@ -440,10 +440,36 @@ func (m DashboardModel) renderButtons() string {
 
 // renderLogs renders the scrollable logs area
 func (m DashboardModel) renderLogs(width, height int) string {
-	style := logsBoxStyle.Width(width - 2).Height(height)
+	boxWidth := width - 2
+	activeBorderColor := borderColor
 	if m.focusArea == FocusLogs {
-		style = style.BorderForeground(primaryColor)
+		activeBorderColor = primaryColor
 	}
+
+	// Check if scrollable
+	isScrollable := m.logsViewport.TotalLineCount() > m.logsViewport.VisibleLineCount()
+
+	// Create style - use custom border without bottom if scrollable
+	var style lipgloss.Style
+	// Custom border without bottom - we'll add it manually
+	customBorder := lipgloss.Border{
+		Top:         "─",
+		Bottom:      "─",
+		Left:        "│",
+		Right:       "│",
+		TopLeft:     "╭",
+		TopRight:    "╮",
+		BottomLeft:  "╰",
+		BottomRight: "╯",
+	}
+	style = lipgloss.NewStyle().
+		Border(customBorder, false, true, !isScrollable, true). // no bottom border
+		BorderForeground(activeBorderColor).
+		BorderBackground(cardBgColor).
+		Background(cardBgColor).
+		Padding(0, 1).
+		Width(boxWidth).
+		Height(height)
 
 	if len(m.logs) == 0 {
 		placeholder := lipgloss.NewStyle().
@@ -451,10 +477,88 @@ func (m DashboardModel) renderLogs(width, height int) string {
 			Background(cardBgColor).
 			Italic(true).
 			Render("No logs yet. Start the server to see output here.")
+		if isScrollable {
+			return style.Render(placeholder) + "\n" + m.buildBottomBorder(boxWidth, activeBorderColor, 0)
+		}
 		return style.Render(placeholder)
 	}
 
-	return style.Render(m.logsViewport.View())
+	rendered := m.buildTopBorder(boxWidth, activeBorderColor, " Server Logs ") + "\n" +
+		style.Render(m.logsViewport.View())
+
+	// Add custom bottom border with scroll percentage
+	if isScrollable {
+		scrollPercent := int(m.logsViewport.ScrollPercent() * 100)
+		bottomBorder := m.buildBottomBorder(boxWidth, activeBorderColor, scrollPercent)
+		rendered = rendered + "\n" + bottomBorder
+	}
+
+	return rendered
+}
+
+// buildTopBorder creates a top border with title
+func (m DashboardModel) buildTopBorder(width int, borderColorVal lipgloss.Color, title string) string {
+	// Rounded border characters
+	const topLeft = "╭"
+	const topRight = "╮"
+	const horizontal = "─"
+
+	labelLen := len(title)
+
+	// Calculate border segments
+	// Total width = bottomLeft + horizontal chars + bottomRight
+	innerWidth := width - 2 // subtract corners
+	if innerWidth < labelLen+4 {
+		// Not enough space, just build plain border
+		borderStyle := lipgloss.NewStyle().Foreground(borderColorVal).Background(cardBgColor)
+		return borderStyle.Render(topLeft + strings.Repeat(horizontal, innerWidth) + topRight)
+	}
+
+	// Position label near the right side
+	leftPadding := 1
+	rightBorderLen := innerWidth - labelLen - leftPadding + 2
+
+	borderStyle := lipgloss.NewStyle().Foreground(borderColorVal).Background(cardBgColor)
+	labelStyle := lipgloss.NewStyle().Foreground(borderColorVal).Background(cardBgColor)
+
+	leftPart := borderStyle.Render(topLeft + strings.Repeat(horizontal, leftPadding))
+	labelPart := labelStyle.Render(title)
+	rightPart := borderStyle.Render(strings.Repeat(horizontal, rightBorderLen) + topRight)
+
+	return leftPart + labelPart + rightPart
+}
+
+// buildBottomBorder creates a bottom border with scroll percentage
+func (m DashboardModel) buildBottomBorder(width int, borderColorVal lipgloss.Color, scrollPercent int) string {
+	// Rounded border characters
+	const bottomLeft = "╰"
+	const bottomRight = "╯"
+	const horizontal = "─"
+
+	scrollLabel := fmt.Sprintf(" %d%% ", scrollPercent)
+	labelLen := len([]rune(scrollLabel))
+
+	// Calculate border segments
+	// Total width = bottomLeft + horizontal chars + bottomRight
+	innerWidth := width - 2 // subtract corners
+	if innerWidth < labelLen+4 {
+		// Not enough space, just build plain border
+		borderStyle := lipgloss.NewStyle().Foreground(borderColorVal).Background(cardBgColor)
+		return borderStyle.Render(bottomLeft + strings.Repeat(horizontal, innerWidth) + bottomRight)
+	}
+
+	// Position label near the right side
+	rightPadding := 1
+	leftBorderLen := innerWidth - labelLen - rightPadding + 2
+
+	borderStyle := lipgloss.NewStyle().Foreground(borderColorVal).Background(cardBgColor)
+	labelStyle := lipgloss.NewStyle().Foreground(borderColorVal).Background(cardBgColor)
+
+	leftPart := borderStyle.Render(bottomLeft + strings.Repeat(horizontal, leftBorderLen))
+	labelPart := labelStyle.Render(scrollLabel)
+	rightPart := borderStyle.Render(strings.Repeat(horizontal, rightPadding) + bottomRight)
+
+	return leftPart + labelPart + rightPart
 }
 
 // renderInput renders the command input field
