@@ -58,8 +58,7 @@ type PlayersModel struct {
 
 // Placeholder variable for player head ASCII art
 // The user will replace this with their own creeper head ASCII
-var playerHead = `
-⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷
+var playerHead = `⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷
 ⣿⡟⠉⠉⠉⢻⣿⡟⠉⠉⠉⢻⣿
 ⣿⡇⠀⠀⠀⢸⣿⡇⠀⠀⠀⢸⣿
 ⣿⣇⣀⣀⣀⡸⠿⢇⣀⣀⣀⣸⣿
@@ -477,6 +476,7 @@ func (m *PlayersModel) renderPlayerCards() string {
 
 func (m *PlayersModel) renderPlayerCard(player Player, index int, width int) string {
 	isSelected := index == m.selectedCard
+	spaceStyle := lipgloss.NewStyle().Background(cardBgColor)
 
 	// Choose head color based on operator status
 	var headStyle lipgloss.Style
@@ -487,18 +487,18 @@ func (m *PlayersModel) renderPlayerCard(player Player, index int, width int) str
 	}
 
 	// Render player head
-	headLines := strings.Split(playerHead, "\n")
-	var renderedHead []string
-	for _, line := range headLines {
-		renderedHead = append(renderedHead, headStyle.Render(line))
-	}
+	// headLines := strings.Split(playerHead, "\n")
+	// var renderedHead []string
+	// for _, line := range headLines {
+	// 	renderedHead = append(renderedHead, headStyle.Render(line))
+	// }
 
 	// Player info
 	var statusStr string
 	if player.IsOnline {
-		statusStr = playerOnlineStyle.Render("● Online")
+		statusStr = playerOnlineStyle.Render("◉ Online")
 	} else {
-		statusStr = playerOfflineStyle.Render("● Last Online: " + player.LastOnline)
+		statusStr = playerOfflineStyle.Render("◉ Last Online: " + player.LastOnline)
 	}
 
 	opLabel := ""
@@ -506,19 +506,19 @@ func (m *PlayersModel) renderPlayerCard(player Player, index int, width int) str
 		opLabel = operatorLabelStyle.Render(" OP")
 	}
 
-	nameAndStatus := playerNameStyle.Render(player.Username) + " " + statusStr + opLabel
+	nameAndStatus := playerNameStyle.Render(player.Username) + spaceStyle.Render(" ") + statusStr + opLabel
 
 	// UUID (truncated)
 	uuid := player.UUID
-	if len(uuid) > 28 {
-		uuid = uuid[:28] + "..."
+	if len(uuid) > 36 {
+		uuid = uuid[:36] + "..."
 	}
 	uuidLine := playerInfoLabelStyle.Render("UUID: ") + playerInfoValueStyle.Render(uuid)
 
 	// Position (truncated)
 	pos := player.Position
-	if len(pos) > 24 {
-		pos = pos[:24] + "..."
+	if len(pos) > 36 {
+		pos = pos[:36] + "..."
 	}
 	posLine := playerInfoLabelStyle.Render("Last Position: ") + playerInfoValueStyle.Render(pos)
 
@@ -530,13 +530,14 @@ func (m *PlayersModel) renderPlayerCard(player Player, index int, width int) str
 	halfHeart := player.Health % 2
 	var healthStr string
 	for i := 0; i < hearts; i++ {
-		healthStr += "❤"
+		healthStr += "❤ "
 	}
 	if halfHeart > 0 {
-		healthStr += "♡"
+		healthStr += "♡ "
 	}
+	healthStr += " "
 	for i := hearts + halfHeart; i < 10; i++ {
-		healthStr += "♡"
+		healthStr += "♡ "
 	}
 	healthLine := playerInfoLabelStyle.Render("Health: ") + healthHeartStyle.Render(healthStr)
 
@@ -549,11 +550,13 @@ func (m *PlayersModel) renderPlayerCard(player Player, index int, width int) str
 	}
 	if foodHalf > 0 {
 		foodStr += "🍖"
+		foodStr += " "
 	}
+	foodStr += " "
 	for i := foodFull + foodHalf; i < 10; i++ {
-		foodStr += "○"
+		foodStr += "○ "
 	}
-	foodLine := playerInfoLabelStyle.Render("Food: ") + foodStyle.Render(foodStr)
+	foodLine := playerInfoLabelStyle.Render("Food:   ") + foodStyle.Render(foodStr)
 
 	// Keyboard shortcuts (only on selected card)
 	shortcutsLine := ""
@@ -574,30 +577,16 @@ func (m *PlayersModel) renderPlayerCard(player Player, index int, width int) str
 		shortcutsLine,
 	}
 
-	// Combine head and info side by side
-	headHeight := len(renderedHead)
-	infoHeight := len(infoLines)
-	maxHeight := headHeight
-	if infoHeight > maxHeight {
-		maxHeight = infoHeight
+	lineStyle := lipgloss.NewStyle().Background(cardBgColor).Width(width - 4)
+	var lines []string
+	for _, line := range infoLines {
+		lines = append(lines, lineStyle.Render(line))
 	}
 
-	// Pad head and info to same height
-	for len(renderedHead) < maxHeight {
-		renderedHead = append(renderedHead, headStyle.Render(strings.Repeat(" ", 9)))
-	}
-	for len(infoLines) < maxHeight {
-		infoLines = append(infoLines, "")
-	}
-
-	// Join head and info horizontally for each line
-	var cardLines []string
-	for i := 0; i < maxHeight; i++ {
-		line := renderedHead[i] + "  " + infoLines[i]
-		cardLines = append(cardLines, line)
-	}
-
-	cardContent := strings.Join(cardLines, "\n")
+	cardContent := lipgloss.JoinHorizontal(lipgloss.Top,
+		headStyle.PaddingRight(2).Render(playerHead),
+		strings.Join(lines, "\n"),
+	)
 
 	// Apply card style
 	var cardStyle lipgloss.Style

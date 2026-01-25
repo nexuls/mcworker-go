@@ -217,9 +217,7 @@ var (
 			BorderForeground(borderColor).
 			BorderBackground(cardBgColor).
 			Background(cardBgColor).
-			Padding(0, 1).
-			MarginRight(1).
-			MarginBottom(1)
+			Padding(0, 1)
 
 	playerCardSelectedStyle = playerCardStyle.
 				BorderForeground(primaryColor)
