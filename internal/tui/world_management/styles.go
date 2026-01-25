@@ -50,13 +50,13 @@ var (
 				Padding(0, 0)
 
 	sidebarSelectedStyle = lipgloss.NewStyle().
-				Foreground(textColor).
+				Foreground(primaryColor).
 				Background(cardBgColor).
 				Bold(true).
 				Padding(0, 0)
 
 	sidebarSelectedIndicator = lipgloss.NewStyle().
-					Foreground(secondaryColor).
+					Foreground(primaryColor).
 					Background(cardBgColor).
 					Bold(true)
 

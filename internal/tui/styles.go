@@ -59,7 +59,7 @@ var (
 			Background(cardBgColor)
 
 	selectedMenuItemStyle = lipgloss.NewStyle().
-				Foreground(textColor).
+				Foreground(primaryColor).
 				Bold(true).
 				Background(cardBgColor)
 
@@ -110,12 +110,12 @@ var (
 			Background(bgColor)
 
 	indicatorStyle = lipgloss.NewStyle().
-			Foreground(secondaryColor).
+			Foreground(primaryColor).
 			Background(cardBgColor).
 			Bold(true)
 
 	selectedIconStyle = lipgloss.NewStyle().
-				Foreground(secondaryColor).
+				Foreground(primaryColor).
 				Background(cardBgColor)
 
 	dimIconStyle = lipgloss.NewStyle().

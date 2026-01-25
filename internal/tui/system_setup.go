@@ -1114,8 +1114,8 @@ func (m SystemSetupModel) renderField(label, input string, focused bool, hint st
 	fieldIndicatorStyle := indicatorStyle.Foreground(textColor).Bold(true)
 
 	if focused {
-		labelStyle = labelStyle.Foreground(secondaryColor).Bold(true)
-		fieldIndicatorStyle = indicatorStyle.Foreground(secondaryColor).Bold(true)
+		labelStyle = labelStyle.Foreground(primaryColor).Bold(true)
+		fieldIndicatorStyle = indicatorStyle.Foreground(primaryColor).Bold(true)
 	}
 
 	hintStyle := lipgloss.NewStyle().

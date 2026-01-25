@@ -762,7 +762,7 @@ func (m CreateWorldModel) renderServerTypeSelector(focused bool) string {
 		BorderBackground(cardBgColor).
 		PaddingLeft(5)
 	if focused {
-		descStyle = descStyle.BorderForeground(secondaryColor)
+		descStyle = descStyle.BorderForeground(primaryColor)
 	}
 	desc := descStyle.Render(st.Description)
 
@@ -958,8 +958,8 @@ func (m CreateWorldModel) renderField(label, input string, focused bool, hint st
 	fieldIndicatorStyle := indicatorStyle.Foreground(textColor).Bold(true)
 
 	if focused {
-		labelStyle = labelStyle.Foreground(secondaryColor).Bold(true)
-		fieldIndicatorStyle = indicatorStyle.Foreground(secondaryColor).Bold(true)
+		labelStyle = labelStyle.Foreground(primaryColor).Bold(true)
+		fieldIndicatorStyle = indicatorStyle.Foreground(primaryColor).Bold(true)
 	}
 
 	hintStyle := lipgloss.NewStyle().
