@@ -38,6 +38,14 @@ const (
 	ButtonStop
 )
 
+// ButtonPosition represents the position and size of a button
+type ButtonPosition struct {
+	X      int
+	Y      int
+	Width  int
+	Height int
+}
+
 // DashboardModel is the main console/dashboard screen
 type DashboardModel struct {
 	world *world.World
@@ -51,9 +59,10 @@ type DashboardModel struct {
 	commandInput textinput.Model
 
 	// UI state
-	sidebar        SidebarModel
-	focusArea      FocusArea
-	selectedButton ButtonType
+	sidebar          SidebarModel
+	focusArea        FocusArea
+	selectedButton   ButtonType
+	buttonsPositions map[ButtonType]ButtonPosition
 
 	// Server status (display only for now)
 	serverStatus  string
@@ -83,18 +92,19 @@ func NewDashboardModel(w *world.World, cfg *config.Config) DashboardModel {
 	ti.CharLimit = 256
 
 	return DashboardModel{
-		world:          w,
-		cfg:            cfg,
-		logs:           make([]string, 0, maxLogLines),
-		logsViewport:   vp,
-		commandInput:   ti,
-		sidebar:        NewSidebarModel(),
-		focusArea:      FocusSidebar,
-		selectedButton: ButtonStart,
-		serverStatus:   "Offline",
-		playerCount:    0,
-		maxPlayers:     w.MaxPlayers,
-		storageUsages:  w.MaxRAM,
+		world:            w,
+		cfg:              cfg,
+		logs:             make([]string, 0, maxLogLines),
+		logsViewport:     vp,
+		commandInput:     ti,
+		sidebar:          NewSidebarModel(),
+		focusArea:        FocusSidebar,
+		selectedButton:   ButtonStart,
+		buttonsPositions: make(map[ButtonType]ButtonPosition),
+		serverStatus:     "Offline",
+		playerCount:      0,
+		maxPlayers:       w.MaxPlayers,
+		storageUsages:    w.MaxRAM,
 	}
 }
 
@@ -307,12 +317,12 @@ func (m *DashboardModel) updateLogsContent() {
 }
 
 // View renders the dashboard
-func (m DashboardModel) View() string {
+func (m *DashboardModel) View() string {
 	return m.ViewContent()
 }
 
 // ViewContent renders the dashboard content
-func (m DashboardModel) ViewContent() string {
+func (m *DashboardModel) ViewContent() string {
 	contentWidth := m.width - sidebarWidth - 2
 	if contentWidth < 40 {
 		contentWidth = 40
@@ -329,7 +339,7 @@ func (m DashboardModel) ViewContent() string {
 }
 
 // renderMainContent renders the main dashboard area
-func (m DashboardModel) renderMainContent(width int) string {
+func (m *DashboardModel) renderMainContent(width int) string {
 	// Calculate heights
 	logsHeight := m.height - headerHeight - inputHeight - 2
 
@@ -347,7 +357,7 @@ func (m DashboardModel) renderMainContent(width int) string {
 }
 
 // renderHeader renders the world info header with action buttons
-func (m DashboardModel) renderHeader(width int) string {
+func (m *DashboardModel) renderHeader(width int) string {
 	// Left side: World name, status, description, info
 	name := worldNameStyle.Render(m.world.Name)
 
@@ -408,7 +418,7 @@ func (m DashboardModel) renderHeader(width int) string {
 	leftContent := lipgloss.JoinVertical(lipgloss.Left, titleLine, descLine, infoLine)
 
 	// Right side: Buttons
-	buttons := m.renderButtons()
+	buttons := m.renderButtons(lipgloss.Width(leftContent), width)
 
 	// Calculate widths for horizontal layout
 	leftWidth := lipgloss.Width(leftContent)
@@ -435,7 +445,7 @@ func (m DashboardModel) renderHeader(width int) string {
 }
 
 // renderButtons renders the action buttons
-func (m DashboardModel) renderButtons() string {
+func (m *DashboardModel) renderButtons(leftWidth int, width int) string {
 	var startStyle, restartStyle, stopStyle lipgloss.Style
 
 	if m.focusArea == FocusButtons {
@@ -465,7 +475,50 @@ func (m DashboardModel) renderButtons() string {
 	restartBtn := spacer.Render(restartStyle.Render("Restart\nCtrl+R"))
 	stopBtn := stopStyle.Render("Stop\nCtrl+Shift+Q")
 
-	return lipgloss.JoinHorizontal(lipgloss.Top, startBtn, restartBtn, stopBtn)
+	buttons := lipgloss.JoinHorizontal(lipgloss.Top, startBtn, restartBtn, stopBtn)
+
+	// Calculate button positions
+	// Base X position is after sidebar + some padding for header content
+	buttonsWidth := lipgloss.Width(buttons)
+	innerWidth := width - 4
+	spacerWidth := innerWidth - leftWidth - buttonsWidth
+	if spacerWidth < 1 {
+		spacerWidth = 1
+	}
+
+	baseX := sidebarWidth + 1 + leftWidth + spacerWidth + 2
+	currentX := baseX
+
+	startWidth := lipgloss.Width(startBtn)
+	startHeight := lipgloss.Height(startBtn)
+	m.buttonsPositions[ButtonStart] = ButtonPosition{
+		X:      currentX,
+		Y:      1, // Top of header area
+		Width:  startWidth,
+		Height: startHeight,
+	}
+	currentX += startWidth
+
+	restartWidth := lipgloss.Width(restartBtn)
+	restartHeight := lipgloss.Height(restartBtn)
+	m.buttonsPositions[ButtonRestart] = ButtonPosition{
+		X:      currentX,
+		Y:      1,
+		Width:  restartWidth,
+		Height: restartHeight,
+	}
+	currentX += restartWidth
+
+	stopWidth := lipgloss.Width(stopBtn)
+	stopHeight := lipgloss.Height(stopBtn)
+	m.buttonsPositions[ButtonStop] = ButtonPosition{
+		X:      currentX,
+		Y:      1,
+		Width:  stopWidth,
+		Height: stopHeight,
+	}
+
+	return buttons
 }
 
 // renderLogs renders the scrollable logs area
