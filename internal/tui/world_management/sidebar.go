@@ -20,6 +20,7 @@ type SidebarItem struct {
 type SidebarModel struct {
 	items        []SidebarItem
 	cursor       int
+	selected     int
 	scrollOffset int
 	width        int
 	height       int
@@ -100,8 +101,8 @@ func (m SidebarModel) Update(msg tea.Msg) (SidebarModel, tea.Cmd) {
 }
 
 // handleEnter handles the enter key press
-func (m SidebarModel) handleEnter() {
-
+func (m *SidebarModel) handleEnter() {
+	m.selected = m.cursor
 }
 
 // SetSize sets the sidebar dimensions
@@ -113,6 +114,18 @@ func (m *SidebarModel) SetSize(width, height int) {
 // SetFocused sets the focus state
 func (m *SidebarModel) SetFocused(focused bool) {
 	m.focused = focused
+}
+
+func (m SidebarModel) GetSelected() int {
+	return m.selected
+}
+
+// SetSelected sets the selected item
+func (m *SidebarModel) SetSelected(index int) {
+	if index >= 0 && index < len(m.items) {
+		m.selected = index
+		m.cursor = index
+	}
 }
 
 // GetCursor returns the current cursor position
