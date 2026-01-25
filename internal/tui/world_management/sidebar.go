@@ -5,6 +5,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/neuronexul/mcworker/internal/tui/styles"
 )
 
 // SidebarItem represents a menu item in the sidebar
@@ -146,7 +148,7 @@ func (m SidebarModel) View() string {
 	}
 
 	// Calculate space needed for help box
-	helpBoxLines := 5
+	helpBoxLines := 6
 	menuContentLines := len(lines)
 	spacerLines := m.height - menuContentLines - helpBoxLines
 
@@ -158,7 +160,7 @@ func (m SidebarModel) View() string {
 	}
 
 	// Help box
-	helpLines := m.renderHelpBox()
+	helpLines := m.renderHelpBox(m.focused)
 	lines = append(lines, helpLines...)
 
 	content := strings.Join(lines, "\n")
@@ -173,9 +175,25 @@ func (m SidebarModel) View() string {
 }
 
 // renderHelpBox renders context-sensitive help
-func (m SidebarModel) renderHelpBox() []string {
-	boxStyle := helpBoxStyle.Width(m.width - 4)
-	helpText := "Use ↑↓ to navigate\nEnter to select\nEsc to go back"
-	rendered := boxStyle.Render(helpText)
+func (m SidebarModel) renderHelpBox(focused bool) []string {
+	keyStyle := lipgloss.NewStyle().Foreground(primaryColor).Background(cardBgColor)
+	itemStyle := lipgloss.NewStyle().Background(cardBgColor).Foreground(dimTextColor)
+
+	lines := []string{
+		keyStyle.Render("Tab") + itemStyle.Render(" to focus"),
+		keyStyle.Render("↑↓") + itemStyle.Render(" to navigate"),
+		keyStyle.Render("Enter") + itemStyle.Render(" to select"),
+		keyStyle.Render("Esc") + itemStyle.Render(" to go back"),
+	}
+
+	helpText := strings.Join(lines, "\n")
+
+	// rendered := boxStyle.Render(helpText)
+
+	rendered := styles.CustomTopBorder(m.width-4, borderColor, " Help ", helpText)
+	if focused {
+		rendered = styles.CustomTopBorder(m.width-4, primaryColor, " Help ", helpText)
+	}
+
 	return strings.Split(rendered, "\n")
 }
