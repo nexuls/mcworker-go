@@ -114,9 +114,13 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 		m.updateDimensions()
 
 	case tea.MouseMsg:
+		sidebarX := sidebarWidth + 1
+		headerY := headerHeight - 1
+		inputY := m.height - inputHeight - 1
+
 		switch msg.Action {
 		case tea.MouseActionMotion:
-			if msg.X < sidebarWidth {
+			if msg.X <= sidebarX {
 				var cmd tea.Cmd
 				m.sidebar, cmd = m.sidebar.Update(msg)
 				cmds = append(cmds, cmd)
@@ -126,7 +130,7 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 				}
 			}
 
-			if msg.X > sidebarWidth && msg.Y > headerHeight && msg.Y < m.height-inputHeight {
+			if msg.X > sidebarX && msg.Y > headerY && msg.Y <= inputY {
 				var cmd tea.Cmd
 				m.logsViewport, cmd = m.logsViewport.Update(msg)
 				cmds = append(cmds, cmd)
@@ -136,7 +140,7 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 				}
 			}
 
-			if msg.X > sidebarWidth && msg.Y > m.height-inputHeight && msg.Y < m.height {
+			if msg.X > sidebarX && msg.Y > inputY && msg.Y < m.height {
 				var cmd tea.Cmd
 				m.commandInput, cmd = m.commandInput.Update(msg)
 				cmds = append(cmds, cmd)
