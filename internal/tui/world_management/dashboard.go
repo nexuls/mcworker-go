@@ -112,6 +112,40 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 		m.height = msg.Height - 1
 		m.updateDimensions()
 
+	case tea.MouseMsg:
+		switch msg.Action {
+		case tea.MouseActionMotion:
+			if msg.X < sidebarWidth {
+				var cmd tea.Cmd
+				m.sidebar, cmd = m.sidebar.Update(msg)
+				cmds = append(cmds, cmd)
+
+				if m.focusArea != FocusSidebar {
+					m.focusArea = FocusSidebar
+				}
+			}
+
+			if msg.X > sidebarWidth && msg.Y > headerHeight && msg.Y < m.height-inputHeight {
+				var cmd tea.Cmd
+				m.logsViewport, cmd = m.logsViewport.Update(msg)
+				cmds = append(cmds, cmd)
+
+				if m.focusArea != FocusLogs {
+					m.focusArea = FocusLogs
+				}
+			}
+
+			if msg.X > sidebarWidth && msg.Y > m.height-inputHeight && msg.Y < m.height {
+				var cmd tea.Cmd
+				m.commandInput, cmd = m.commandInput.Update(msg)
+				cmds = append(cmds, cmd)
+
+				if m.focusArea != FocusInput {
+					m.focusArea = FocusInput
+				}
+			}
+		}
+
 	case tea.KeyMsg:
 		switch msg.String() {
 		case "tab":
