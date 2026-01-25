@@ -71,6 +71,7 @@ func NewDashboardModel(w *world.World, cfg *config.Config) DashboardModel {
 	// Create viewport for logs
 	vp := viewport.New(80, 10)
 	vp.Style = lipgloss.NewStyle().Background(cardBgColor)
+	vp.MouseWheelEnabled = true
 
 	// Create text input for commands
 	ti := textinput.New()
