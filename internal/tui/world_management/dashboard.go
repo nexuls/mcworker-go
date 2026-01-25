@@ -147,6 +147,25 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 				m.commandInput, cmd = m.commandInput.Update(msg)
 				cmds = append(cmds, cmd)
 			}
+
+		case tea.MouseActionPress:
+			switch msg.Button {
+			case tea.MouseButtonLeft:
+				m.changeFocusOnClick(msg)
+
+			case tea.MouseButtonWheelUp, tea.MouseButtonWheelDown:
+				if msg.X <= sidebarX {
+					var cmd tea.Cmd
+					m.sidebar, cmd = m.sidebar.Update(msg)
+					cmds = append(cmds, cmd)
+				}
+
+				if msg.X > sidebarX && msg.Y > headerY && msg.Y <= inputY {
+					var cmd tea.Cmd
+					m.logsViewport, cmd = m.logsViewport.Update(msg)
+					cmds = append(cmds, cmd)
+				}
+			}
 		}
 
 	case tea.KeyMsg:
@@ -219,6 +238,57 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 	}
 
 	return m, tea.Batch(cmds...)
+}
+
+func (m *DashboardModel) changeFocusOnClick(msg tea.MouseMsg) {
+	sidebarX := sidebarWidth + 1
+	headerY := headerHeight - 1
+	inputY := m.height - inputHeight - 1
+
+	if msg.X <= sidebarX {
+		if m.focusArea != FocusSidebar {
+			m.focusArea = FocusSidebar
+		}
+	}
+
+	if msg.X > sidebarX && msg.Y <= headerY {
+		if m.focusArea != FocusButtons {
+			m.focusArea = FocusButtons
+		}
+		m.handleButtonClick(msg)
+	}
+
+	if msg.X > sidebarX && msg.Y > headerY && msg.Y <= inputY {
+		if m.focusArea != FocusLogs {
+			m.focusArea = FocusLogs
+		}
+	}
+
+	if msg.X > sidebarX && msg.Y > inputY && msg.Y < m.height {
+		if m.focusArea != FocusInput {
+			m.focusArea = FocusInput
+		}
+	}
+
+	m.sidebar.SetFocused(m.focusArea == FocusSidebar)
+	if m.focusArea == FocusInput {
+		m.commandInput.Focus()
+	} else {
+		m.commandInput.Blur()
+	}
+}
+
+func (m *DashboardModel) handleButtonClick(msg tea.MouseMsg) {
+	for i, pos := range m.buttonsPositions {
+		if msg.X >= pos.X && msg.X <= pos.X+pos.Width && msg.Y >= pos.Y && msg.Y <= pos.Y+pos.Height {
+			if m.selectedButton == ButtonType(i) {
+				m.handleButtonSelect()
+			} else {
+				m.selectedButton = ButtonType(i)
+			}
+			return
+		}
+	}
 }
 
 func (m *DashboardModel) cycleFocusForward() {
