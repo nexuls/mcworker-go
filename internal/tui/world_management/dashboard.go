@@ -518,25 +518,19 @@ func (m *DashboardModel) renderHeader(width int) string {
 func (m *DashboardModel) renderButtons(leftWidth int, width int) string {
 	var startStyle, restartStyle, stopStyle lipgloss.Style
 
-	if m.focusArea == FocusButtons {
-		switch m.selectedButton {
-		case ButtonStart:
-			startStyle = startButtonFocusedStyle
-			restartStyle = restartButtonStyle
-			stopStyle = stopButtonStyle
-		case ButtonRestart:
-			startStyle = startButtonStyle
-			restartStyle = restartButtonFocusedStyle
-			stopStyle = stopButtonStyle
-		case ButtonStop:
-			startStyle = startButtonStyle
-			restartStyle = restartButtonStyle
-			stopStyle = stopButtonFocusedStyle
-		}
-	} else {
-		startStyle = startButtonStyle
+	switch m.selectedButton {
+	case ButtonStart:
+		startStyle = startButtonFocusedStyle
 		restartStyle = restartButtonStyle
 		stopStyle = stopButtonStyle
+	case ButtonRestart:
+		startStyle = startButtonStyle
+		restartStyle = restartButtonFocusedStyle
+		stopStyle = stopButtonStyle
+	case ButtonStop:
+		startStyle = startButtonStyle
+		restartStyle = restartButtonStyle
+		stopStyle = stopButtonFocusedStyle
 	}
 
 	spacer := lipgloss.NewStyle().Background(cardBgColor).PaddingRight(0)
