@@ -124,30 +124,18 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 				var cmd tea.Cmd
 				m.sidebar, cmd = m.sidebar.Update(msg)
 				cmds = append(cmds, cmd)
-
-				if m.focusArea != FocusSidebar {
-					m.focusArea = FocusSidebar
-				}
 			}
 
 			if msg.X > sidebarX && msg.Y > headerY && msg.Y <= inputY {
 				var cmd tea.Cmd
 				m.logsViewport, cmd = m.logsViewport.Update(msg)
 				cmds = append(cmds, cmd)
-
-				if m.focusArea != FocusLogs {
-					m.focusArea = FocusLogs
-				}
 			}
 
 			if msg.X > sidebarX && msg.Y > inputY && msg.Y < m.height {
 				var cmd tea.Cmd
 				m.commandInput, cmd = m.commandInput.Update(msg)
 				cmds = append(cmds, cmd)
-
-				if m.focusArea != FocusInput {
-					m.focusArea = FocusInput
-				}
 			}
 		}
 
