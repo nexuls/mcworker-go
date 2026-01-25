@@ -515,9 +515,12 @@ func (m DashboardModel) renderLogs(width, height int) string {
 			Italic(true).
 			Render("No logs yet. Start the server to see output here.")
 		if isScrollable {
-			return style.Render(placeholder) + "\n" + m.buildBottomBorder(boxWidth, activeBorderColor, 0)
+			return m.buildTopBorder(boxWidth, activeBorderColor, " Server Logs ") + "\n" +
+				style.Render(placeholder) + "\n" +
+				m.buildBottomBorder(boxWidth, activeBorderColor, 0)
 		}
-		return style.Render(placeholder)
+		return m.buildTopBorder(boxWidth, activeBorderColor, " Server Logs ") + "\n" +
+			style.Render(placeholder)
 	}
 
 	rendered := m.buildTopBorder(boxWidth, activeBorderColor, " Server Logs ") + "\n" +
