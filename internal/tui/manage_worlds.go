@@ -71,6 +71,30 @@ func (m ManageWorldsModel) Update(msg tea.Msg) (ManageWorldsModel, tea.Cmd) {
 		m.width = msg.Width
 		m.height = msg.Height
 
+	case tea.MouseMsg:
+		switch msg.Action {
+		case tea.MouseActionPress:
+			switch msg.Button {
+			case tea.MouseButtonWheelUp:
+				if m.cursor > 0 {
+					m.cursor--
+					// Adjust scroll offset if cursor goes above visible area
+					if m.cursor < m.scrollOffset {
+						m.scrollOffset = m.cursor
+					}
+				}
+			case tea.MouseButtonWheelDown:
+				if m.cursor < len(m.worlds)-1 {
+					m.cursor++
+					// Adjust scroll offset if cursor goes below visible area
+					visibleItems := m.getVisibleItemCount()
+					if m.cursor >= m.scrollOffset+visibleItems {
+						m.scrollOffset = m.cursor - visibleItems + 1
+					}
+				}
+			}
+		}
+
 	case tea.KeyMsg:
 		switch msg.String() {
 		case "up", "k", "w":

@@ -351,6 +351,18 @@ func (m Model) startWorldCreation() (tea.Model, tea.Cmd) {
 
 func (m Model) updateMainMenu(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
+
+	case tea.MouseMsg:
+		switch msg.Action {
+		case tea.MouseActionPress:
+			switch msg.Button {
+			case tea.MouseButtonWheelUp:
+				return m.updateCursor(true)
+			case tea.MouseButtonWheelDown:
+				return m.updateCursor(false)
+			}
+		}
+
 	case tea.KeyMsg:
 		switch msg.String() {
 		case "ctrl+c", "q", "esc":
@@ -358,35 +370,9 @@ func (m Model) updateMainMenu(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.monitor.Stop()
 			return m, tea.Quit
 		case "up", "k", "w":
-			if !m.configValid {
-				// Skip disabled items (0 and 1), only allow 2 and 3
-				if m.cursor == 3 {
-					m.cursor = 2
-				} else {
-					m.cursor = 3
-				}
-			} else {
-				if m.cursor > 0 {
-					m.cursor--
-				} else {
-					m.cursor = len(m.choices) - 1
-				}
-			}
+			return m.updateCursor(true)
 		case "down", "j", "s":
-			if !m.configValid {
-				// Skip disabled items (0 and 1), only allow 2 and 3
-				if m.cursor == 2 {
-					m.cursor = 3
-				} else {
-					m.cursor = 2
-				}
-			} else {
-				if m.cursor < len(m.choices)-1 {
-					m.cursor++
-				} else {
-					m.cursor = 0
-				}
-			}
+			return m.updateCursor(false)
 		case "enter", " ":
 			return m.handleSelection()
 		case "1", "2", "3", "4":
@@ -397,6 +383,42 @@ func (m Model) updateMainMenu(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 	}
+	return m, nil
+}
+
+func (m Model) updateCursor(up bool) (tea.Model, tea.Cmd) {
+	if up {
+		if !m.configValid {
+			// Skip disabled items (0 and 1), only allow 2 and 3
+			if m.cursor == 3 {
+				m.cursor = 2
+			} else {
+				m.cursor = 3
+			}
+		} else {
+			if m.cursor > 0 {
+				m.cursor--
+			} else {
+				m.cursor = len(m.choices) - 1
+			}
+		}
+	} else {
+		if !m.configValid {
+			// Skip disabled items (0 and 1), only allow 2 and 3
+			if m.cursor == 2 {
+				m.cursor = 3
+			} else {
+				m.cursor = 2
+			}
+		} else {
+			if m.cursor < len(m.choices)-1 {
+				m.cursor++
+			} else {
+				m.cursor = 0
+			}
+		}
+	}
+
 	return m, nil
 }
 
