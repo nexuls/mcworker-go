@@ -73,26 +73,32 @@ func (m SidebarModel) Update(msg tea.Msg) (SidebarModel, tea.Cmd) {
 
 	case tea.KeyMsg:
 		switch msg.String() {
-		case "up", "k":
-			if m.cursor > 0 {
-				m.cursor--
-			}
-		case "down", "j":
-			if m.cursor < len(m.items)-1 {
-				m.cursor++
-			}
+		// case "up", "k":
+		// 	if m.cursor > 0 {
+		// 		m.cursor--
+		// 	}
+		// case "down", "j":
+		// 	if m.cursor < len(m.items)-1 {
+		// 		m.cursor++
+		// 	}
 		case "f1":
 			m.cursor = 0
+			m.handleEnter()
 		case "f2":
 			m.cursor = 1
+			m.handleEnter()
 		case "f3":
 			m.cursor = 2
+			m.handleEnter()
 		case "f4":
 			m.cursor = 3
+			m.handleEnter()
 		case "f5":
 			m.cursor = 4
+			m.handleEnter()
 		case "f6":
 			m.cursor = 5
+			m.handleEnter()
 		case "enter":
 			m.handleEnter()
 		}
@@ -149,19 +155,19 @@ func (m SidebarModel) View() string {
 		if i == m.cursor {
 			indicator := sidebarSelectedIndicator.Render("▶ ")
 			icon := sidebarSelectedStyle.Render(item.Icon + " ")
-			label := sidebarSelectedStyle.Render(item.Label)
+			label := sidebarSelectedStyle.Render(item.Label) + sidebarSelectedStyle.Foreground(secondaryColor).Render(" "+item.Key)
 			line = indicator + icon + label
 		} else {
 			space := lipgloss.NewStyle().Background(cardBgColor).Render("  ")
 			icon := sidebarItemStyle.Render(item.Icon + " ")
-			label := sidebarItemStyle.Render(item.Label)
+			label := sidebarItemStyle.Render(item.Label) + sidebarItemStyle.Foreground(secondaryColor).Render(" "+item.Key)
 			line = space + icon + label
 		}
 		lines = append(lines, line)
 	}
 
 	// Calculate space needed for help box
-	helpBoxLines := 6
+	helpBoxLines := 5
 	menuContentLines := len(lines)
 	spacerLines := m.height - menuContentLines - helpBoxLines
 
@@ -193,9 +199,8 @@ func (m SidebarModel) renderHelpBox(focused bool) []string {
 	itemStyle := lipgloss.NewStyle().Background(cardBgColor).Foreground(dimTextColor)
 
 	lines := []string{
-		keyStyle.Render("Tab") + itemStyle.Render(" to focus"),
-		keyStyle.Render("↑↓") + itemStyle.Render(" to navigate"),
-		keyStyle.Render("Enter") + itemStyle.Render(" to select"),
+		keyStyle.Render("Tab") + itemStyle.Render(" to switch"),
+		keyStyle.Render("F*") + itemStyle.Render(" to navigate"),
 		keyStyle.Render("Esc") + itemStyle.Render(" to go back"),
 	}
 
