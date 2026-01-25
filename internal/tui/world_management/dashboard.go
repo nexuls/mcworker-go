@@ -59,7 +59,6 @@ type DashboardModel struct {
 	commandInput textinput.Model
 
 	// UI state
-	sidebar          SidebarModel
 	focusArea        FocusArea
 	selectedButton   ButtonType
 	buttonsPositions map[ButtonType]ButtonPosition
@@ -97,8 +96,7 @@ func NewDashboardModel(w *world.World, cfg *config.Config) DashboardModel {
 		logs:             make([]string, 0, maxLogLines),
 		logsViewport:     vp,
 		commandInput:     ti,
-		sidebar:          NewSidebarModel(),
-		focusArea:        FocusSidebar,
+		focusArea:        FocusButtons,
 		selectedButton:   ButtonStart,
 		buttonsPositions: make(map[ButtonType]ButtonPosition),
 		serverStatus:     "Offline",
@@ -130,12 +128,6 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 
 		switch msg.Action {
 		case tea.MouseActionMotion:
-			if msg.X <= sidebarX {
-				var cmd tea.Cmd
-				m.sidebar, cmd = m.sidebar.Update(msg)
-				cmds = append(cmds, cmd)
-			}
-
 			if msg.X > sidebarX && msg.Y > headerY && msg.Y <= inputY {
 				var cmd tea.Cmd
 				m.logsViewport, cmd = m.logsViewport.Update(msg)
@@ -154,12 +146,6 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 				m.changeFocusOnClick(msg)
 
 			case tea.MouseButtonWheelUp, tea.MouseButtonWheelDown:
-				if msg.X <= sidebarX {
-					var cmd tea.Cmd
-					m.sidebar, cmd = m.sidebar.Update(msg)
-					cmds = append(cmds, cmd)
-				}
-
 				if msg.X > sidebarX && msg.Y > headerY && msg.Y <= inputY {
 					var cmd tea.Cmd
 					m.logsViewport, cmd = m.logsViewport.Update(msg)
@@ -197,11 +183,6 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 
 		// Handle input based on focus area
 		switch m.focusArea {
-		case FocusSidebar:
-			var cmd tea.Cmd
-			m.sidebar, cmd = m.sidebar.Update(msg)
-			cmds = append(cmds, cmd)
-
 		case FocusButtons:
 			switch msg.String() {
 			case "left", "h":
@@ -270,7 +251,6 @@ func (m *DashboardModel) changeFocusOnClick(msg tea.MouseMsg) {
 		}
 	}
 
-	m.sidebar.SetFocused(m.focusArea == FocusSidebar)
 	if m.focusArea == FocusInput {
 		m.commandInput.Focus()
 	} else {
@@ -293,9 +273,6 @@ func (m *DashboardModel) handleButtonClick(msg tea.MouseMsg) {
 
 func (m *DashboardModel) cycleFocusForward() {
 	switch m.focusArea {
-	case FocusSidebar:
-		m.sidebar.SetFocused(false)
-		m.focusArea = FocusButtons
 	case FocusButtons:
 		m.focusArea = FocusLogs
 	case FocusLogs:
@@ -303,20 +280,15 @@ func (m *DashboardModel) cycleFocusForward() {
 		m.commandInput.Focus()
 	case FocusInput:
 		m.commandInput.Blur()
-		m.focusArea = FocusSidebar
-		m.sidebar.SetFocused(true)
+		m.focusArea = FocusButtons
 	}
 }
 
 func (m *DashboardModel) cycleFocusBackward() {
 	switch m.focusArea {
-	case FocusSidebar:
-		m.sidebar.SetFocused(false)
+	case FocusButtons:
 		m.focusArea = FocusInput
 		m.commandInput.Focus()
-	case FocusButtons:
-		m.focusArea = FocusSidebar
-		m.sidebar.SetFocused(true)
 	case FocusLogs:
 		m.focusArea = FocusButtons
 	case FocusInput:
@@ -359,7 +331,6 @@ func (m *DashboardModel) updateDimensions() {
 	m.logsViewport.Height = logsHeight + 1  // account for borders
 	m.logsViewport.YPosition = headerHeight + 1
 
-	m.sidebar.SetSize(sidebarWidth, availableHeight-1)
 	m.commandInput.Width = contentWidth - 8
 }
 
@@ -388,24 +359,18 @@ func (m *DashboardModel) updateLogsContent() {
 
 // View renders the dashboard
 func (m *DashboardModel) View() string {
-	return m.ViewContent()
+	return m.ViewMainContent()
 }
 
-// ViewContent renders the dashboard content
-func (m *DashboardModel) ViewContent() string {
+// ViewMainContent renders just the main dashboard area (without sidebar)
+func (m *DashboardModel) ViewMainContent() string {
 	contentWidth := m.width - sidebarWidth - 2
 	if contentWidth < 40 {
 		contentWidth = 40
 	}
 
-	// Render sidebar
-	sidebar := m.sidebar.View()
-
 	// Render main content area
-	mainContent := m.renderMainContent(contentWidth)
-
-	// Join sidebar and main content horizontally
-	return lipgloss.JoinHorizontal(lipgloss.Top, sidebar, mainContent)
+	return m.renderMainContent(contentWidth)
 }
 
 // renderMainContent renders the main dashboard area

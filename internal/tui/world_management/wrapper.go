@@ -23,6 +23,7 @@ type WrapperModel struct {
 	world         *world.World
 	cfg           *config.Config
 	currentScreen Screen
+	sidebar       SidebarModel
 	dashboard     DashboardModel
 	// Future screens:
 	// players   PlayersModel
@@ -41,6 +42,7 @@ func NewWrapperModel(w *world.World, cfg *config.Config) WrapperModel {
 		world:         w,
 		cfg:           cfg,
 		currentScreen: ScreenConsole,
+		sidebar:       NewSidebarModel(),
 		dashboard:     NewDashboardModel(w, cfg),
 	}
 }
@@ -58,13 +60,64 @@ func (m WrapperModel) Update(msg tea.Msg) (WrapperModel, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
+		m.sidebar.SetSize(sidebarWidth, msg.Height-2)
 		m.dashboard.SetSize(msg.Width, msg.Height)
+
+	case tea.MouseMsg:
+		sidebarX := sidebarWidth + 1
+
+		switch msg.Action {
+		case tea.MouseActionMotion:
+			if msg.X <= sidebarX {
+				var cmd tea.Cmd
+				m.sidebar, cmd = m.sidebar.Update(msg)
+				cmds = append(cmds, cmd)
+			}
+
+		case tea.MouseActionPress:
+			switch msg.Button {
+			case tea.MouseButtonLeft:
+				if msg.X <= sidebarX {
+					var cmd tea.Cmd
+					m.sidebar, cmd = m.sidebar.Update(msg)
+					cmds = append(cmds, cmd)
+				}
+
+			case tea.MouseButtonWheelUp, tea.MouseButtonWheelDown:
+				if msg.X <= sidebarX {
+					var cmd tea.Cmd
+					m.sidebar, cmd = m.sidebar.Update(msg)
+					cmds = append(cmds, cmd)
+				}
+			}
+		}
+
+	case tea.KeyMsg:
+		// Handle sidebar keyboard input (F1-F6, up/down when sidebar focused)
+		switch msg.String() {
+		case "f1":
+			m.sidebar.SetSelected(0)
+		case "f2":
+			m.sidebar.SetSelected(1)
+		case "f3":
+			m.sidebar.SetSelected(2)
+		case "f4":
+			m.sidebar.SetSelected(3)
+		case "f5":
+			m.sidebar.SetSelected(4)
+		case "f6":
+			m.sidebar.SetSelected(5)
+		}
 	}
 
 	// Check for screen switch from sidebar
-	oldCursor := m.dashboard.sidebar.GetCursor()
+	oldScreen := m.currentScreen
+	newScreen := Screen(m.sidebar.GetSelected())
+	if newScreen != oldScreen {
+		m.currentScreen = newScreen
+	}
 
-	// Route to current screen
+	// Route to current screen (excluding sidebar events already handled)
 	switch m.currentScreen {
 	case ScreenConsole:
 		var cmd tea.Cmd
@@ -77,12 +130,6 @@ func (m WrapperModel) Update(msg tea.Msg) (WrapperModel, tea.Cmd) {
 		cmds = append(cmds, cmd)
 	}
 
-	// Check if sidebar selection changed (screen switch)
-	newCursor := m.dashboard.sidebar.GetCursor()
-	if newCursor != oldCursor {
-		m.currentScreen = Screen(newCursor)
-	}
-
 	return m, tea.Batch(cmds...)
 }
 
@@ -90,6 +137,7 @@ func (m WrapperModel) Update(msg tea.Msg) (WrapperModel, tea.Cmd) {
 func (m *WrapperModel) SetSize(width, height int) {
 	m.width = width
 	m.height = height
+	m.sidebar.SetSize(sidebarWidth, height-3)
 	m.dashboard.SetSize(width, height)
 }
 
@@ -100,15 +148,21 @@ func (m WrapperModel) View() string {
 
 // ViewContent renders the current screen content
 func (m WrapperModel) ViewContent() string {
+	// Render sidebar
+	sidebar := m.sidebar.View()
+
+	// Get main content from current screen
+	var mainContent string
 	switch m.currentScreen {
 	case ScreenConsole:
-		return m.dashboard.ViewContent()
+		mainContent = m.dashboard.ViewMainContent()
 	// Future: other screens
-	// case ScreenPlayers:
-	// 	return m.players.ViewContent()
 	default:
-		return m.dashboard.ViewContent()
+		mainContent = m.dashboard.ViewMainContent()
 	}
+
+	// Join sidebar and main content horizontally
+	return lipgloss.JoinHorizontal(lipgloss.Top, sidebar, mainContent)
 }
 
 // GoBack returns true if user requested to go back
