@@ -2,6 +2,7 @@ package world_management
 
 import (
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/neuronexul/mcworker/internal/config"
 	"github.com/neuronexul/mcworker/internal/domain/world"
 )
@@ -25,8 +26,8 @@ type WrapperModel struct {
 	currentScreen Screen
 	sidebar       SidebarModel
 	dashboard     DashboardModel
+	players       PlayersModel
 	// Future screens:
-	// players   PlayersModel
 	// mods      ModsModel
 	// files     FilesModel
 	// backup    BackupModel
@@ -44,6 +45,7 @@ func NewWrapperModel(w *world.World, cfg *config.Config) WrapperModel {
 		currentScreen: ScreenConsole,
 		sidebar:       NewSidebarModel(),
 		dashboard:     NewDashboardModel(w, cfg),
+		players:       NewPlayersModel(w, cfg),
 	}
 }
 
@@ -62,6 +64,7 @@ func (m WrapperModel) Update(msg tea.Msg) (WrapperModel, tea.Cmd) {
 		m.height = msg.Height
 		m.sidebar.SetSize(sidebarWidth, msg.Height-2)
 		m.dashboard.SetSize(msg.Width, msg.Height)
+		m.players.SetSize(msg.Width, msg.Height)
 
 	case tea.MouseMsg:
 		sidebarX := sidebarWidth + 1
@@ -123,6 +126,10 @@ func (m WrapperModel) Update(msg tea.Msg) (WrapperModel, tea.Cmd) {
 		var cmd tea.Cmd
 		m.dashboard, cmd = m.dashboard.Update(msg)
 		cmds = append(cmds, cmd)
+	case ScreenPlayers:
+		var cmd tea.Cmd
+		m.players, cmd = m.players.Update(msg)
+		cmds = append(cmds, cmd)
 	// Future: other screens
 	default:
 		var cmd tea.Cmd
@@ -139,6 +146,7 @@ func (m *WrapperModel) SetSize(width, height int) {
 	m.height = height
 	m.sidebar.SetSize(sidebarWidth, height-3)
 	m.dashboard.SetSize(width, height)
+	m.players.SetSize(width, height)
 }
 
 // View renders the current screen
@@ -156,6 +164,8 @@ func (m WrapperModel) ViewContent() string {
 	switch m.currentScreen {
 	case ScreenConsole:
 		mainContent = m.dashboard.ViewMainContent()
+	case ScreenPlayers:
+		mainContent = m.players.ViewMainContent()
 	// Future: other screens
 	default:
 		mainContent = m.dashboard.ViewMainContent()

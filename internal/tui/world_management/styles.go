@@ -209,3 +209,68 @@ var (
 			Foreground(dimTextColor).
 			Background(bgColor)
 )
+
+// Player card styles
+var (
+	playerCardStyle = lipgloss.NewStyle().
+			Border(lipgloss.RoundedBorder()).
+			BorderForeground(borderColor).
+			BorderBackground(cardBgColor).
+			Background(cardBgColor).
+			Padding(0, 1).
+			MarginRight(1).
+			MarginBottom(1)
+
+	playerCardSelectedStyle = playerCardStyle.
+				BorderForeground(primaryColor)
+
+	playerNameStyle = lipgloss.NewStyle().
+			Foreground(textColor).
+			Background(cardBgColor).
+			Bold(true)
+
+	playerOnlineStyle = lipgloss.NewStyle().
+				Foreground(successColor).
+				Background(cardBgColor)
+
+	playerOfflineStyle = lipgloss.NewStyle().
+				Foreground(dimTextColor).
+				Background(cardBgColor)
+
+	operatorHeadStyle = lipgloss.NewStyle().
+				Foreground(lipgloss.Color("#FFD700")). // Gold color for operators
+				Background(cardBgColor)
+
+	regularHeadStyle = lipgloss.NewStyle().
+				Foreground(lipgloss.Color("#00CED1")). // Cyan color for regular players
+				Background(cardBgColor)
+
+	operatorLabelStyle = lipgloss.NewStyle().
+				Foreground(lipgloss.Color("#FFD700")).
+				Background(cardBgColor).
+				Bold(true)
+
+	playerInfoLabelStyle = lipgloss.NewStyle().
+				Foreground(dimTextColor).
+				Background(cardBgColor)
+
+	playerInfoValueStyle = lipgloss.NewStyle().
+				Foreground(textColor).
+				Background(cardBgColor)
+
+	healthHeartStyle = lipgloss.NewStyle().
+				Foreground(lipgloss.Color("#FF6B6B")). // Red for hearts
+				Background(cardBgColor)
+
+	foodStyle = lipgloss.NewStyle().
+			Foreground(lipgloss.Color("#DEB887")). // Tan/brown for food
+			Background(cardBgColor)
+
+	shortcutKeyStyle = lipgloss.NewStyle().
+				Foreground(primaryColor).
+				Background(cardBgColor)
+
+	shortcutDescStyle = lipgloss.NewStyle().
+				Foreground(dimTextColor).
+				Background(cardBgColor)
+)
