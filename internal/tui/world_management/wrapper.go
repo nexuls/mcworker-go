@@ -96,21 +96,9 @@ func (m WrapperModel) Update(msg tea.Msg) (WrapperModel, tea.Cmd) {
 		}
 
 	case tea.KeyMsg:
-		// Handle sidebar keyboard input (F1-F6, up/down when sidebar focused)
-		switch msg.String() {
-		case "f1":
-			m.sidebar.SetSelected(0)
-		case "f2":
-			m.sidebar.SetSelected(1)
-		case "f3":
-			m.sidebar.SetSelected(2)
-		case "f4":
-			m.sidebar.SetSelected(3)
-		case "f5":
-			m.sidebar.SetSelected(4)
-		case "f6":
-			m.sidebar.SetSelected(5)
-		}
+		var cmd tea.Cmd
+		m.sidebar, cmd = m.sidebar.Update(msg)
+		cmds = append(cmds, cmd)
 	}
 
 	// Check for screen switch from sidebar
