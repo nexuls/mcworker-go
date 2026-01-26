@@ -29,6 +29,9 @@ type TickMsg time.Time
 // LogMsg is sent when a new log line is received
 type LogMsg string
 
+// InitialLogsMsg is sent when initial logs are loaded
+type InitialLogsMsg []string
+
 // ActionResultMsg is sent when an action completes
 type ActionResultMsg struct {
 	Action  string
@@ -86,6 +89,9 @@ type DashboardModel struct {
 	playerCount   int
 	maxPlayers    int
 	storageUsages string
+
+	// Log tracking to avoid duplicates
+	previousLogCount int
 
 	// Dimensions
 	width  int
@@ -148,15 +154,24 @@ func (m DashboardModel) fetchInitialLogs() tea.Cmd {
 		}
 		logs, err := m.manager.GetLogs(100)
 		if err == nil && len(logs) > 0 {
-			// Return logs as a batch of log messages
-			var msgs []tea.Cmd
-			for _, log := range logs {
-				l := log
-				msgs = append(msgs, func() tea.Msg { return LogMsg(l) })
-			}
-			return tea.Batch(msgs...)()
+			return InitialLogsMsg(logs)
 		}
 		return nil
+	}
+}
+
+// pollLogs fetches new logs from the session
+func (m DashboardModel) pollLogs() tea.Cmd {
+	return func() tea.Msg {
+		if m.manager == nil {
+			return nil
+		}
+		// Fetch more lines than our buffer to ensure we catch new ones
+		logs, err := m.manager.GetLogs(maxLogLines)
+		if err != nil || len(logs) == 0 {
+			return nil
+		}
+		return InitialLogsMsg(logs)
 	}
 }
 
@@ -169,9 +184,28 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 		// Update status periodically
 		m.updateStatus()
 		cmds = append(cmds, tickCmd())
+		// Poll for new logs
+		cmds = append(cmds, m.pollLogs())
+
+	case InitialLogsMsg:
+		// Handle batch of logs from initial fetch or polling
+		if len(msg) > 0 {
+			// Check if we have new logs by comparing count
+			if len(msg) != m.previousLogCount {
+				// Replace all logs with the fresh content from tmux
+				m.logs = make([]string, 0, maxLogLines)
+				for _, log := range msg {
+					if log != "" { // Skip empty lines
+						m.logs = append(m.logs, log)
+					}
+				}
+				m.previousLogCount = len(msg)
+				m.updateLogsContent()
+			}
+		}
 
 	case LogMsg:
-		// Add log line from streaming
+		// Add single log line (for manual additions like commands)
 		m.addLog(string(msg))
 
 	case ActionResultMsg:
