@@ -3,6 +3,7 @@ package world_management
 import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/neuronexul/mcworker/internal/app"
 	"github.com/neuronexul/mcworker/internal/config"
 	"github.com/neuronexul/mcworker/internal/domain/world"
 )
@@ -23,6 +24,7 @@ const (
 type WrapperModel struct {
 	world         *world.World
 	cfg           *config.Config
+	manager       *app.WorldManager
 	currentScreen Screen
 	sidebar       SidebarModel
 	dashboard     DashboardModel
@@ -39,12 +41,14 @@ type WrapperModel struct {
 
 // NewWrapperModel creates a new wrapper model for a world
 func NewWrapperModel(w *world.World, cfg *config.Config) WrapperModel {
+	manager := app.NewWorldManager(w, cfg)
 	return WrapperModel{
 		world:         w,
 		cfg:           cfg,
+		manager:       manager,
 		currentScreen: ScreenConsole,
 		sidebar:       NewSidebarModel(),
-		dashboard:     NewDashboardModel(w, cfg),
+		dashboard:     NewDashboardModel(w, cfg, manager),
 		players:       NewPlayersModel(w, cfg),
 	}
 }

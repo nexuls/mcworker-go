@@ -1,13 +1,16 @@
 package world_management
 
 import (
+	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/charmbracelet/bubbles/textinput"
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/neuronexul/mcworker/internal/app"
 	"github.com/neuronexul/mcworker/internal/config"
 	"github.com/neuronexul/mcworker/internal/domain/world"
 )
@@ -17,7 +20,21 @@ const (
 	sidebarWidth = 24
 	headerHeight = 6
 	inputHeight  = 3
+	tickInterval = 1 * time.Second
 )
+
+// TickMsg is sent periodically to update status
+type TickMsg time.Time
+
+// LogMsg is sent when a new log line is received
+type LogMsg string
+
+// ActionResultMsg is sent when an action completes
+type ActionResultMsg struct {
+	Action  string
+	Success bool
+	Message string
+}
 
 // FocusArea represents the current focus area in the dashboard
 type FocusArea int
@@ -48,8 +65,9 @@ type ButtonPosition struct {
 
 // DashboardModel is the main console/dashboard screen
 type DashboardModel struct {
-	world *world.World
-	cfg   *config.Config
+	world   *world.World
+	cfg     *config.Config
+	manager *app.WorldManager
 
 	// Log management
 	logs         []string
@@ -63,7 +81,7 @@ type DashboardModel struct {
 	selectedButton   ButtonType
 	buttonsPositions map[ButtonType]ButtonPosition
 
-	// Server status (display only for now)
+	// Server status (updated in real-time)
 	serverStatus  string
 	playerCount   int
 	maxPlayers    int
@@ -75,7 +93,7 @@ type DashboardModel struct {
 }
 
 // NewDashboardModel creates a new dashboard model for a world
-func NewDashboardModel(w *world.World, cfg *config.Config) DashboardModel {
+func NewDashboardModel(w *world.World, cfg *config.Config, manager *app.WorldManager) DashboardModel {
 	// Create viewport for logs
 	vp := viewport.New(80, 10)
 	vp.Style = lipgloss.NewStyle().Background(cardBgColor)
@@ -93,6 +111,7 @@ func NewDashboardModel(w *world.World, cfg *config.Config) DashboardModel {
 	return DashboardModel{
 		world:            w,
 		cfg:              cfg,
+		manager:          manager,
 		logs:             make([]string, 0, maxLogLines),
 		logsViewport:     vp,
 		commandInput:     ti,
@@ -108,7 +127,37 @@ func NewDashboardModel(w *world.World, cfg *config.Config) DashboardModel {
 
 // Init initializes the dashboard
 func (m DashboardModel) Init() tea.Cmd {
-	return nil
+	return tea.Batch(
+		tickCmd(),
+		m.fetchInitialLogs(),
+	)
+}
+
+// tickCmd creates a tick command
+func tickCmd() tea.Cmd {
+	return tea.Tick(tickInterval, func(t time.Time) tea.Msg {
+		return TickMsg(t)
+	})
+}
+
+// fetchInitialLogs fetches logs if server is running
+func (m DashboardModel) fetchInitialLogs() tea.Cmd {
+	return func() tea.Msg {
+		if m.manager == nil {
+			return nil
+		}
+		logs, err := m.manager.GetLogs(100)
+		if err == nil && len(logs) > 0 {
+			// Return logs as a batch of log messages
+			var msgs []tea.Cmd
+			for _, log := range logs {
+				l := log
+				msgs = append(msgs, func() tea.Msg { return LogMsg(l) })
+			}
+			return tea.Batch(msgs...)()
+		}
+		return nil
+	}
 }
 
 // Update handles dashboard input
@@ -116,6 +165,23 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 	var cmds []tea.Cmd
 
 	switch msg := msg.(type) {
+	case TickMsg:
+		// Update status periodically
+		m.updateStatus()
+		cmds = append(cmds, tickCmd())
+
+	case LogMsg:
+		// Add log line from streaming
+		m.addLog(string(msg))
+
+	case ActionResultMsg:
+		// Handle action result
+		if msg.Success {
+			m.addLog(fmt.Sprintf("[SUCCESS] %s: %s", msg.Action, msg.Message))
+		} else {
+			m.addLog(fmt.Sprintf("[ERROR] %s: %s", msg.Action, msg.Message))
+		}
+
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height - 1
@@ -143,7 +209,10 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 		case tea.MouseActionPress:
 			switch msg.Button {
 			case tea.MouseButtonLeft:
-				m.changeFocusOnClick(msg)
+				cmd := m.changeFocusOnClick(msg)
+				if cmd != nil {
+					cmds = append(cmds, cmd)
+				}
 
 			case tea.MouseButtonWheelUp, tea.MouseButtonWheelDown:
 				if msg.X > sidebarX && msg.Y > headerY && msg.Y <= inputY {
@@ -167,18 +236,15 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 
 		case "ctrl+s":
 			m.selectedButton = ButtonStart
-			m.handleButtonSelect()
-			return m, nil
+			return m, m.handleButtonSelect()
 
 		case "ctrl+r":
 			m.selectedButton = ButtonRestart
-			m.handleButtonSelect()
-			return m, nil
+			return m, m.handleButtonSelect()
 
 		case "ctrl+shift+q":
 			m.selectedButton = ButtonStop
-			m.handleButtonSelect()
-			return m, nil
+			return m, m.handleButtonSelect()
 		}
 
 		// Handle input based on focus area
@@ -194,7 +260,7 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 					m.selectedButton++
 				}
 			case "enter":
-				m.handleButtonSelect()
+				return m, m.handleButtonSelect()
 			}
 
 		case FocusLogs:
@@ -205,10 +271,17 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 		case FocusInput:
 			switch msg.String() {
 			case "enter":
-				cmd := m.commandInput.Value()
-				if cmd != "" {
-					m.addLog("> " + cmd)
+				cmdText := m.commandInput.Value()
+				if cmdText != "" {
+					m.addLog("> " + cmdText)
 					m.commandInput.SetValue("")
+					// Send command to server if running
+					if m.manager != nil {
+						err := m.manager.SendCommand(cmdText)
+						if err != nil {
+							m.addLog("[ERROR] " + err.Error())
+						}
+					}
 				}
 			default:
 				var cmd tea.Cmd
@@ -221,10 +294,12 @@ func (m DashboardModel) Update(msg tea.Msg) (DashboardModel, tea.Cmd) {
 	return m, tea.Batch(cmds...)
 }
 
-func (m *DashboardModel) changeFocusOnClick(msg tea.MouseMsg) {
+func (m *DashboardModel) changeFocusOnClick(msg tea.MouseMsg) tea.Cmd {
 	sidebarX := sidebarWidth + 1
 	headerY := headerHeight - 1
 	inputY := m.height - inputHeight - 1
+
+	var cmd tea.Cmd
 
 	if msg.X <= sidebarX {
 		if m.focusArea != FocusSidebar {
@@ -236,7 +311,7 @@ func (m *DashboardModel) changeFocusOnClick(msg tea.MouseMsg) {
 		if m.focusArea != FocusButtons {
 			m.focusArea = FocusButtons
 		}
-		m.handleButtonClick(msg)
+		cmd = m.handleButtonClick(msg)
 	}
 
 	if msg.X > sidebarX && msg.Y > headerY && msg.Y <= inputY {
@@ -256,19 +331,22 @@ func (m *DashboardModel) changeFocusOnClick(msg tea.MouseMsg) {
 	} else {
 		m.commandInput.Blur()
 	}
+
+	return cmd
 }
 
-func (m *DashboardModel) handleButtonClick(msg tea.MouseMsg) {
+func (m *DashboardModel) handleButtonClick(msg tea.MouseMsg) tea.Cmd {
 	for i, pos := range m.buttonsPositions {
 		if msg.X >= pos.X && msg.X <= pos.X+pos.Width && msg.Y >= pos.Y && msg.Y <= pos.Y+pos.Height {
 			if m.selectedButton == ButtonType(i) {
-				m.handleButtonSelect()
+				return m.handleButtonSelect()
 			} else {
 				m.selectedButton = ButtonType(i)
 			}
-			return
+			return nil
 		}
 	}
+	return nil
 }
 
 func (m *DashboardModel) cycleFocusForward() {
@@ -298,16 +376,68 @@ func (m *DashboardModel) cycleFocusBackward() {
 }
 
 // handleButtonSelect handles the button selection action
-func (m *DashboardModel) handleButtonSelect() {
-	// Dummy
+func (m *DashboardModel) handleButtonSelect() tea.Cmd {
+	if m.manager == nil {
+		m.addLog("[ERROR] No manager available")
+		return nil
+	}
+
 	switch m.selectedButton {
 	case ButtonStart:
-		m.addLog("[ACTION] Start button pressed")
+		m.addLog("[ACTION] Starting server...")
+		return func() tea.Msg {
+			err := m.manager.StartWorld(context.Background())
+			if err != nil {
+				return ActionResultMsg{Action: "Start", Success: false, Message: err.Error()}
+			}
+			return ActionResultMsg{Action: "Start", Success: true, Message: "Server started"}
+		}
 	case ButtonRestart:
-		m.addLog("[ACTION] Restart button pressed")
+		m.addLog("[ACTION] Restarting server...")
+		return func() tea.Msg {
+			err := m.manager.RestartWorld(context.Background())
+			if err != nil {
+				return ActionResultMsg{Action: "Restart", Success: false, Message: err.Error()}
+			}
+			return ActionResultMsg{Action: "Restart", Success: true, Message: "Server restarted"}
+		}
 	case ButtonStop:
-		m.addLog("[ACTION] Stop button pressed")
+		m.addLog("[ACTION] Stopping server...")
+		return func() tea.Msg {
+			err := m.manager.StopWorld(context.Background())
+			if err != nil {
+				return ActionResultMsg{Action: "Stop", Success: false, Message: err.Error()}
+			}
+			return ActionResultMsg{Action: "Stop", Success: true, Message: "Server stopped"}
+		}
 	}
+	return nil
+}
+
+// updateStatus updates the server status from the WorldManager
+func (m *DashboardModel) updateStatus() {
+	if m.manager == nil {
+		return
+	}
+
+	status := m.manager.GetStatus(context.Background())
+
+	switch status.Status {
+	case app.StatusOnline:
+		m.serverStatus = "Online"
+	case app.StatusOffline:
+		m.serverStatus = "Offline"
+	case app.StatusStarting:
+		m.serverStatus = "Starting"
+	case app.StatusStopping:
+		m.serverStatus = "Stopping"
+	default:
+		m.serverStatus = string(status.Status)
+	}
+
+	m.playerCount = status.PlayerCount
+	m.maxPlayers = status.MaxPlayers
+	m.storageUsages = status.DiskUsage
 }
 
 // updateDimensions recalculates component sizes
