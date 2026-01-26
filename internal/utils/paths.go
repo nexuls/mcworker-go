@@ -1,5 +1,5 @@
-// Package paths provides cross-platform path management for MineWorker.
-package paths
+// Package utils provides cross-platform path management for MineWorker.
+package utils
 
 import (
 	"os"
